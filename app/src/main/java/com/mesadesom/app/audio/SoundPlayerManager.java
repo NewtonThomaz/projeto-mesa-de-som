@@ -16,6 +16,7 @@ import java.io.IOException;
 
 public class SoundPlayerManager {
     private static final long PROGRESS_INTERVAL_MS = 200L;
+    private static final long END_PRECISION_WINDOW_MS = 250L;
 
     public interface Listener {
         void onStateChanged(long activePadId, PlaybackState state, int positionMs, int durationMs);
@@ -35,6 +36,8 @@ public class SoundPlayerManager {
     private SoundPad activePad;
     private long activePadId = -1L;
     private PlaybackState state = PlaybackState.IDLE;
+    private int currentTrimStartMs = 0;
+    private int currentTrimEndMs = 0;
     private int lastDurationMs = 0;
     private int lastPositionMs = 0;
 
@@ -50,16 +53,40 @@ public class SoundPlayerManager {
         @Override
         public void run() {
             if (mediaPlayer != null && state == PlaybackState.PLAYING) {
+                long nextDelay = PROGRESS_INTERVAL_MS;
                 try {
-                    lastPositionMs = Math.max(0, mediaPlayer.getCurrentPosition());
-                    lastDurationMs = Math.max(lastDurationMs, mediaPlayer.getDuration());
+                    int rawPos = Math.max(0, mediaPlayer.getCurrentPosition());
+                    if (currentTrimEndMs > 0 && rawPos >= currentTrimEndMs) {
+                        if (activePad != null && activePad.isLoop()) {
+                            seekAccurate(mediaPlayer, currentTrimStartMs);
+                            mediaPlayer.start();
+                            lastPositionMs = 0;
+                            if (listener != null) {
+                                listener.onProgressUpdated(activePadId, lastPositionMs, lastDurationMs);
+                            }
+                            handler.postDelayed(this, PROGRESS_INTERVAL_MS);
+                            return;
+                        } else {
+                            stop();
+                            return;
+                        }
+                    }
+
+                    lastPositionMs = Math.max(0, Math.min(lastDurationMs, rawPos - currentTrimStartMs));
                     if (listener != null) {
                         listener.onProgressUpdated(activePadId, lastPositionMs, lastDurationMs);
+                    }
+
+                    if (currentTrimEndMs > 0) {
+                        long remainingMs = currentTrimEndMs - rawPos;
+                        if (remainingMs <= END_PRECISION_WINDOW_MS) {
+                            nextDelay = Math.max(16L, remainingMs);
+                        }
                     }
                 } catch (IllegalStateException ignored) {
                     // Ignora caso o player esteja sendo trocado no mesmo instante.
                 }
-                handler.postDelayed(this, PROGRESS_INTERVAL_MS);
+                handler.postDelayed(this, nextDelay);
             }
         }
     };
@@ -114,7 +141,7 @@ public class SoundPlayerManager {
         }
         try {
             requestAudioFocus();
-            mediaPlayer.seekTo(0);
+            seekAccurate(mediaPlayer, currentTrimStartMs);
             lastPositionMs = 0;
             mediaPlayer.start();
             state = PlaybackState.PLAYING;
@@ -125,13 +152,13 @@ public class SoundPlayerManager {
         }
     }
 
-    public void seekTo(int positionMs) {
+    public void seekTo(int relativePositionMs) {
         if (mediaPlayer == null || (state != PlaybackState.PLAYING && state != PlaybackState.PAUSED)) {
             return;
         }
-        int clamped = Math.max(0, Math.min(lastDurationMs, positionMs));
+        int clamped = Math.max(0, Math.min(lastDurationMs, relativePositionMs));
         try {
-            mediaPlayer.seekTo(clamped);
+            seekAccurate(mediaPlayer, currentTrimStartMs + clamped);
             lastPositionMs = clamped;
             if (listener != null) {
                 listener.onProgressUpdated(activePadId, lastPositionMs, lastDurationMs);
@@ -148,6 +175,8 @@ public class SoundPlayerManager {
         activePad = null;
         activePadId = -1L;
         state = PlaybackState.IDLE;
+        currentTrimStartMs = 0;
+        currentTrimEndMs = 0;
         lastPositionMs = 0;
         lastDurationMs = 0;
         notifyStateChanged();
@@ -162,7 +191,23 @@ public class SoundPlayerManager {
             try {
                 float vol = SoundPad.clampVolume(updatedPad.getVolume());
                 mediaPlayer.setVolume(vol, vol);
-                mediaPlayer.setLooping(updatedPad.isLoop());
+                // Loop é sempre controlado manualmente para respeitar início/fim.
+                mediaPlayer.setLooping(false);
+
+                int rawTotalMs = Math.max(mediaPlayer.getDuration(),
+                        (int) Math.min(Integer.MAX_VALUE, updatedPad.getDurationMs()));
+                applyTrimBounds(updatedPad, rawTotalMs);
+
+                int rawPos = Math.max(0, mediaPlayer.getCurrentPosition());
+                if (rawPos < currentTrimStartMs || (currentTrimEndMs > 0 && rawPos >= currentTrimEndMs)) {
+                    seekAccurate(mediaPlayer, currentTrimStartMs);
+                    lastPositionMs = 0;
+                } else {
+                    lastPositionMs = Math.max(0, Math.min(lastDurationMs, rawPos - currentTrimStartMs));
+                }
+                if (listener != null) {
+                    listener.onProgressUpdated(activePadId, lastPositionMs, lastDurationMs);
+                }
             } catch (IllegalStateException ignored) {
                 // Ignora se player não estiver pronto.
             }
@@ -200,6 +245,8 @@ public class SoundPlayerManager {
             activePad = null;
             activePadId = -1L;
             state = PlaybackState.IDLE;
+            currentTrimStartMs = 0;
+            currentTrimEndMs = 0;
             lastPositionMs = 0;
             lastDurationMs = 0;
             notifyStateChanged();
@@ -215,12 +262,27 @@ public class SoundPlayerManager {
         try {
             player.setAudioAttributes(audioAttributes);
             player.setDataSource(audioFile.getAbsolutePath());
-            player.setLooping(pad.isLoop());
+            // Loop nativo ignora início/fim; gerenciamos manualmente.
+            player.setLooping(false);
             float vol = SoundPad.clampVolume(pad.getVolume());
             player.setVolume(vol, vol);
             player.setOnCompletionListener(mp -> {
-                if (activePadId == pad.getId() && !mp.isLooping()) {
-                    stop();
+                if (activePadId == pad.getId()) {
+                    if (activePad != null && activePad.isLoop()) {
+                        try {
+                            seekAccurate(mp, currentTrimStartMs);
+                            mp.start();
+                            lastPositionMs = 0;
+                            startProgressTicker();
+                            if (listener != null) {
+                                listener.onProgressUpdated(activePadId, lastPositionMs, lastDurationMs);
+                            }
+                        } catch (IllegalStateException ignored) {
+                            stop();
+                        }
+                    } else {
+                        stop();
+                    }
                 }
             });
             player.setOnErrorListener((mp, what, extra) -> {
@@ -234,6 +296,14 @@ public class SoundPlayerManager {
             });
 
             player.prepare();
+
+            int rawTotalMs = Math.max(player.getDuration(),
+                    (int) Math.min(Integer.MAX_VALUE, pad.getDurationMs()));
+            applyTrimBounds(pad, rawTotalMs);
+
+            if (currentTrimStartMs > 0) {
+                seekAccurate(player, currentTrimStartMs);
+            }
             player.start();
 
             this.mediaPlayer = player;
@@ -241,7 +311,6 @@ public class SoundPlayerManager {
             this.activePadId = pad.getId();
             this.state = PlaybackState.PLAYING;
             this.lastPositionMs = 0;
-            this.lastDurationMs = Math.max(player.getDuration(), (int) Math.min(Integer.MAX_VALUE, pad.getDurationMs()));
 
             startProgressTicker();
             notifyStateChanged();
@@ -251,6 +320,8 @@ public class SoundPlayerManager {
             activePad = null;
             activePadId = -1L;
             state = PlaybackState.IDLE;
+            currentTrimStartMs = 0;
+            currentTrimEndMs = 0;
             lastPositionMs = 0;
             lastDurationMs = 0;
             notifyStateChanged();
@@ -260,12 +331,46 @@ public class SoundPlayerManager {
         }
     }
 
+    private void applyTrimBounds(SoundPad pad, int rawTotalMs) {
+        if (rawTotalMs <= 0) {
+            currentTrimStartMs = 0;
+            currentTrimEndMs = 0;
+            lastDurationMs = 0;
+            return;
+        }
+        int minSeg = (int) Math.min(SoundPad.MIN_TRIM_SEGMENT_MS, rawTotalMs);
+        long requestedStart = Math.max(0L, pad.getTrimStartMs());
+        long requestedEnd = pad.getTrimEndMs();
+
+        int clampedStart = (int) Math.min(requestedStart, Math.max(0, rawTotalMs - minSeg));
+        int clampedEnd;
+        if (requestedEnd <= 0L || requestedEnd > rawTotalMs) {
+            clampedEnd = rawTotalMs;
+        } else {
+            clampedEnd = (int) Math.max(clampedStart + minSeg, Math.min(rawTotalMs, requestedEnd));
+        }
+
+        currentTrimStartMs = clampedStart;
+        currentTrimEndMs = clampedEnd;
+        lastDurationMs = Math.max(1, currentTrimEndMs - currentTrimStartMs);
+    }
+
+    private void seekAccurate(MediaPlayer mp, int targetMs) {
+        int safeMs = Math.max(0, targetMs);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            mp.seekTo(safeMs, MediaPlayer.SEEK_CLOSEST);
+        } else {
+            mp.seekTo(safeMs);
+        }
+    }
+
     private void pauseCurrent() {
         if (mediaPlayer == null || state != PlaybackState.PLAYING) {
             return;
         }
         try {
-            lastPositionMs = Math.max(0, mediaPlayer.getCurrentPosition());
+            int rawPos = Math.max(0, mediaPlayer.getCurrentPosition());
+            lastPositionMs = Math.max(0, Math.min(lastDurationMs, rawPos - currentTrimStartMs));
             mediaPlayer.pause();
             state = PlaybackState.PAUSED;
             stopProgressTicker();
@@ -281,6 +386,11 @@ public class SoundPlayerManager {
         }
         try {
             requestAudioFocus();
+            int rawPos = Math.max(0, mediaPlayer.getCurrentPosition());
+            if (currentTrimEndMs > 0 && rawPos >= currentTrimEndMs - 50) {
+                seekAccurate(mediaPlayer, currentTrimStartMs);
+                lastPositionMs = 0;
+            }
             mediaPlayer.start();
             state = PlaybackState.PLAYING;
             startProgressTicker();

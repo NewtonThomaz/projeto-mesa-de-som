@@ -1,6 +1,8 @@
 package com.mesadesom.app.model;
 
 public class SoundPad {
+    public static final long MIN_TRIM_SEGMENT_MS = 200L;
+
     public static final int[] PAD_COLORS = new int[]{
             0xFF10B981, // Esmeralda
             0xFF06B6D4, // Ciano
@@ -22,26 +24,39 @@ public class SoundPad {
     private boolean loop;
     private int sortOrder;
     private long createdAt;
+    private long trimStartMs;
+    private long trimEndMs;
 
     public SoundPad() {
         this.colorHex = PAD_COLORS[0];
         this.volume = 1.0f;
         this.loop = false;
+        this.trimStartMs = 0L;
+        this.trimEndMs = 0L;
     }
 
     public SoundPad(long id, String title, String filePath, String originalFileName,
                     long durationMs, int colorHex, float volume, boolean loop,
                     int sortOrder, long createdAt) {
+        this(id, title, filePath, originalFileName, durationMs, colorHex, volume, loop,
+                sortOrder, createdAt, 0L, 0L);
+    }
+
+    public SoundPad(long id, String title, String filePath, String originalFileName,
+                    long durationMs, int colorHex, float volume, boolean loop,
+                    int sortOrder, long createdAt, long trimStartMs, long trimEndMs) {
         this.id = id;
         this.title = title;
         this.filePath = filePath;
         this.originalFileName = originalFileName;
-        this.durationMs = durationMs;
+        this.durationMs = Math.max(0L, durationMs);
         this.colorHex = colorHex;
         this.volume = clampVolume(volume);
         this.loop = loop;
         this.sortOrder = sortOrder;
         this.createdAt = createdAt;
+        this.trimStartMs = Math.max(0L, trimStartMs);
+        this.trimEndMs = Math.max(0L, trimEndMs);
     }
 
     public static float clampVolume(float volume) {
@@ -51,6 +66,32 @@ public class SoundPad {
     public static int colorForIndex(int index) {
         int safeIndex = Math.abs(index) % PAD_COLORS.length;
         return PAD_COLORS[safeIndex];
+    }
+
+    public long getEffectiveStartMs() {
+        if (durationMs <= MIN_TRIM_SEGMENT_MS) {
+            return 0L;
+        }
+        return Math.max(0L, Math.min(trimStartMs, durationMs - MIN_TRIM_SEGMENT_MS));
+    }
+
+    public long getEffectiveEndMs() {
+        if (durationMs <= 0L) {
+            return 0L;
+        }
+        if (trimEndMs <= 0L || trimEndMs > durationMs) {
+            return durationMs;
+        }
+        long minEnd = getEffectiveStartMs() + Math.min(MIN_TRIM_SEGMENT_MS, durationMs);
+        return Math.min(durationMs, Math.max(minEnd, trimEndMs));
+    }
+
+    public long getEffectiveDurationMs() {
+        return Math.max(0L, getEffectiveEndMs() - getEffectiveStartMs());
+    }
+
+    public boolean hasCustomTrim() {
+        return durationMs > 0L && (getEffectiveStartMs() > 0L || getEffectiveEndMs() < durationMs);
     }
 
     public long getId() {
@@ -90,7 +131,7 @@ public class SoundPad {
     }
 
     public void setDurationMs(long durationMs) {
-        this.durationMs = durationMs;
+        this.durationMs = Math.max(0L, durationMs);
     }
 
     public int getColorHex() {
@@ -131,5 +172,21 @@ public class SoundPad {
 
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public long getTrimStartMs() {
+        return trimStartMs;
+    }
+
+    public void setTrimStartMs(long trimStartMs) {
+        this.trimStartMs = Math.max(0L, trimStartMs);
+    }
+
+    public long getTrimEndMs() {
+        return trimEndMs;
+    }
+
+    public void setTrimEndMs(long trimEndMs) {
+        this.trimEndMs = Math.max(0L, trimEndMs);
     }
 }

@@ -40,6 +40,27 @@
             tools:text="Arquivo offline: trilha_abertura.mp3" />
 
         <TextView
+            android:id="@+id/textTrimRange"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/trim_purple_light"
+            android:textSize="12sp"
+            tools:text="Trecho atual: 00:05.2 até 01:12.8 (01:07.6)" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenTrimmer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/btn_open_trimmer"
+            android:textColor="@android:color/white"
+            app:backgroundTint="@color/trim_purple"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_cut"
+            app:iconTint="@android:color/white" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/trimRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/trim_bg"
+    android:orientation="vertical"
+    tools:context=".ui.TrimAudioActivity">
+
+    <!-- Barra superior compacta -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="12dp">
+
+        <ImageButton
+            android:id="@+id/btnTrimBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/textTrimTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            tools:text="Trilha de Abertura" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTrimReset"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="@string/btn_reset"
+            android:textColor="@color/text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTrimSave"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="16dp"
+            android:text="@string/btn_save"
+            android:textColor="@android:color/white"
+            app:backgroundTint="@color/trim_purple"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
+
+    <!-- Leitura precisa de Início / Trecho / Fim -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/trim_label_start"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/textTrimStartValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="00:00.0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/trim_label_duration"
+                android:textColor="@color/trim_purple_light"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/textTrimDurationValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/trim_purple_light"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="00:05.2" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/trim_label_end"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/textTrimEndValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="00:05.2" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Mini-mapa superior da onda completa (igual à imagem) -->
+    <com.mesadesom.app.ui.view.WaveformOverviewView
+        android:id="@+id/waveformOverview"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="30dp"
+        android:layout_marginTop="10dp" />
+
+    <!-- Editor principal com grade, régua de tempo, onda roxa e alças < e > -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1">
+
+        <com.mesadesom.app.ui.view.WaveformTrimmerView
+            android:id="@+id/waveformTrimmer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:id="@+id/loadingWaveformBanner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="36dp"
+            android:background="@drawable/bg_status_badge"
+            android:backgroundTint="#CC18181B"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:indeterminateTint="@color/trim_purple_light" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/trim_loading_wave"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Barra inferior com os 5 botões roxos arredondados (iguais à imagem) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="22dp">
+
+        <ImageButton
+            android:id="@+id/btnTrimZoomOut"
+            android:layout_width="58dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="5dp"
+            android:background="@drawable/bg_purple_action_btn"
+            android:contentDescription="@string/cd_zoom_out"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_zoom_out"
+            app:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/btnTrimGoStart"
+            android:layout_width="58dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="5dp"
+            android:background="@drawable/bg_purple_action_btn"
+            android:contentDescription="@string/cd_go_start"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_skip_start"
+            app:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/btnTrimPlayPause"
+            android:layout_width="58dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="5dp"
+            android:background="@drawable/bg_purple_action_btn"
+            android:contentDescription="@string/cd_play_pause"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_play"
+            app:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/btnTrimStepEnd"
+            android:layout_width="58dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="5dp"
+            android:background="@drawable/bg_purple_action_btn"
+            android:contentDescription="@string/cd_step_end"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/btnTrimZoomIn"
+            android:layout_width="58dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="5dp"
+            android:background="@drawable/bg_purple_action_btn"
+            android:contentDescription="@string/cd_zoom_in"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_zoom_in"
+            app:tint="@android:color/white" />
+    </LinearLayout>
+
+</LinearLayout>

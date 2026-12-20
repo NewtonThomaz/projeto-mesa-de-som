@@ -1,5 +1,6 @@
 package com.mesadesom.app.ui;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -47,6 +48,7 @@ import com.mesadesom.app.model.SoundPad;
 import com.mesadesom.app.util.TimeFormatter;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -79,6 +81,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     private final List<SoundPad> currentPads = new ArrayList<>();
+    private final ArrayDeque<Long> pendingTrimPadIds = new ArrayDeque<>();
     private SoundPad padPendingReplacement = null;
     private AlertDialog currentEditDialog = null;
     private boolean userSeekingDeck = false;
@@ -98,6 +101,12 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 if (uri != null && target != null) {
                     replaceAudioForPad(target, uri);
                 }
+            });
+
+    private final ActivityResultLauncher<Intent> trimAudioLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                loadPadsFromDatabase();
+                openNextPendingTrimmer();
             });
 
     @Override
@@ -273,6 +282,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             int successCount = 0;
             int failCount = 0;
             long now = System.currentTimeMillis();
+            List<Long> importedIds = new ArrayList<>();
 
             for (int i = 0; i < total; i++) {
                 final int currentNumber = i + 1;
@@ -291,10 +301,13 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                     pad.setLoop(false);
                     pad.setSortOrder(startIndex + successCount);
                     pad.setCreatedAt(now + i);
+                    pad.setTrimStartMs(0L);
+                    pad.setTrimEndMs(0L);
 
                     long id = dbHelper.insertPad(pad);
                     if (id > 0) {
                         pad.setId(id);
+                        importedIds.add(id);
                         successCount++;
                     } else {
                         storageManager.deleteLocalFile(imported.filePath);
@@ -322,12 +335,14 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 adapter.setPads(currentPads);
                 updateEmptyAndHeaderState();
 
-                if (finalFail == 0 && finalSuccess == 1) {
-                    Toast.makeText(this, getString(R.string.import_success_one, 1), Toast.LENGTH_SHORT).show();
-                } else if (finalFail == 0 && finalSuccess > 1) {
-                    Toast.makeText(this, getString(R.string.import_success_many, finalSuccess), Toast.LENGTH_SHORT).show();
-                } else if (finalSuccess > 0) {
+                if (finalFail > 0 && finalSuccess > 0) {
                     Toast.makeText(this, getString(R.string.import_error_partial, finalSuccess, finalFail), Toast.LENGTH_LONG).show();
+                }
+
+                if (!importedIds.isEmpty()) {
+                    pendingTrimPadIds.clear();
+                    pendingTrimPadIds.addAll(importedIds);
+                    openNextPendingTrimmer();
                 } else {
                     Toast.makeText(this, R.string.import_error_single, Toast.LENGTH_LONG).show();
                 }
@@ -355,6 +370,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 targetPad.setFilePath(imported.filePath);
                 targetPad.setOriginalFileName(imported.originalFileName);
                 targetPad.setDurationMs(imported.durationMs);
+                targetPad.setTrimStartMs(0L);
+                targetPad.setTrimEndMs(0L);
                 dbHelper.updatePad(targetPad);
                 storageManager.deleteLocalFile(oldPath);
 
@@ -366,7 +383,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                     currentPads.clear();
                     currentPads.addAll(updatedList);
                     adapter.setPads(currentPads);
-                    Toast.makeText(this, R.string.replace_success, Toast.LENGTH_SHORT).show();
+                    openTrimmer(targetPad);
                 });
             } catch (IOException | RuntimeException e) {
                 runOnUiThread(() -> {
@@ -402,8 +419,35 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     }
 
     @Override
+    public void onPadTrimClick(SoundPad pad) {
+        openTrimmer(pad);
+    }
+
+    @Override
     public void onPadOptionsClick(SoundPad pad) {
         showEditPadDialog(pad);
+    }
+
+    private void openTrimmer(SoundPad pad) {
+        if (pad == null) {
+            return;
+        }
+        pendingTrimPadIds.clear();
+        openTrimmerById(pad.getId());
+    }
+
+    private void openNextPendingTrimmer() {
+        Long nextId = pendingTrimPadIds.pollFirst();
+        if (nextId != null) {
+            openTrimmerById(nextId);
+        }
+    }
+
+    private void openTrimmerById(long padId) {
+        playerManager.stop();
+        Intent intent = new Intent(this, TrimAudioActivity.class);
+        intent.putExtra(TrimAudioActivity.EXTRA_PAD_ID, padId);
+        trimAudioLauncher.launch(intent);
     }
 
     @Override
@@ -486,6 +530,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         TextInputLayout inputLayoutName = dialogView.findViewById(R.id.inputLayoutPadName);
         TextInputEditText editName = dialogView.findViewById(R.id.editPadName);
         TextView textLinkedFile = dialogView.findViewById(R.id.textLinkedFile);
+        TextView textTrimRange = dialogView.findViewById(R.id.textTrimRange);
+        MaterialButton btnOpenTrimmer = dialogView.findViewById(R.id.btnOpenTrimmer);
         LinearLayout colorPalette = dialogView.findViewById(R.id.colorPaletteContainer);
         TextView textVolumeLabel = dialogView.findViewById(R.id.textVolumeLabel);
         SeekBar seekVolume = dialogView.findViewById(R.id.seekPadVolume);
@@ -498,6 +544,12 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 ? pad.getOriginalFileName()
                 : "áudio local";
         textLinkedFile.setText(getString(R.string.label_linked_file, fileName));
+        textTrimRange.setText(getString(
+                R.string.label_trim_range,
+                TimeFormatter.formatPreciseDuration(pad.getEffectiveStartMs()),
+                TimeFormatter.formatPreciseDuration(pad.getEffectiveEndMs()),
+                TimeFormatter.formatPreciseDuration(pad.getEffectiveDurationMs())
+        ));
 
         final int[] selectedColor = new int[]{pad.getColorHex()};
         buildColorSwatches(colorPalette, selectedColor);
@@ -528,6 +580,11 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 .setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.btn_save, null)
                 .create();
+
+        btnOpenTrimmer.setOnClickListener(v -> {
+            dialog.dismiss();
+            openTrimmer(pad);
+        });
 
         btnReplaceAudio.setOnClickListener(v -> {
             dialog.dismiss();

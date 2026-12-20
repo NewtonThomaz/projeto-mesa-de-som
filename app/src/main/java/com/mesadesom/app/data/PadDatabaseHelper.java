@@ -13,7 +13,7 @@ import java.util.List;
 
 public class PadDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "mesa_de_som.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     private static final String TABLE_PADS = "sound_pads";
     private static final String COL_ID = "id";
@@ -26,6 +26,8 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_LOOP = "loop_enabled";
     private static final String COL_SORT_ORDER = "sort_order";
     private static final String COL_CREATED_AT = "created_at";
+    private static final String COL_TRIM_START_MS = "trim_start_ms";
+    private static final String COL_TRIM_END_MS = "trim_end_ms";
 
     public PadDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -43,15 +45,19 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
                 + COL_VOLUME + " REAL NOT NULL DEFAULT 1.0, "
                 + COL_LOOP + " INTEGER NOT NULL DEFAULT 0, "
                 + COL_SORT_ORDER + " INTEGER NOT NULL DEFAULT 0, "
-                + COL_CREATED_AT + " INTEGER NOT NULL DEFAULT 0"
+                + COL_CREATED_AT + " INTEGER NOT NULL DEFAULT 0, "
+                + COL_TRIM_START_MS + " INTEGER NOT NULL DEFAULT 0, "
+                + COL_TRIM_END_MS + " INTEGER NOT NULL DEFAULT 0"
                 + ")";
         db.execSQL(createTable);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_PADS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_PADS + " ADD COLUMN " + COL_TRIM_START_MS + " INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE " + TABLE_PADS + " ADD COLUMN " + COL_TRIM_END_MS + " INTEGER NOT NULL DEFAULT 0");
+        }
     }
 
     public List<SoundPad> getAllPads() {
@@ -60,34 +66,22 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         String orderBy = COL_SORT_ORDER + " ASC, " + COL_CREATED_AT + " ASC, " + COL_ID + " ASC";
 
         try (Cursor cursor = db.query(TABLE_PADS, null, null, null, null, null, orderBy)) {
-            int idxId = cursor.getColumnIndexOrThrow(COL_ID);
-            int idxTitle = cursor.getColumnIndexOrThrow(COL_TITLE);
-            int idxFilePath = cursor.getColumnIndexOrThrow(COL_FILE_PATH);
-            int idxOriginalName = cursor.getColumnIndexOrThrow(COL_ORIGINAL_FILE_NAME);
-            int idxDuration = cursor.getColumnIndexOrThrow(COL_DURATION_MS);
-            int idxColor = cursor.getColumnIndexOrThrow(COL_COLOR_HEX);
-            int idxVolume = cursor.getColumnIndexOrThrow(COL_VOLUME);
-            int idxLoop = cursor.getColumnIndexOrThrow(COL_LOOP);
-            int idxSortOrder = cursor.getColumnIndexOrThrow(COL_SORT_ORDER);
-            int idxCreatedAt = cursor.getColumnIndexOrThrow(COL_CREATED_AT);
-
             while (cursor.moveToNext()) {
-                SoundPad pad = new SoundPad(
-                        cursor.getLong(idxId),
-                        cursor.getString(idxTitle),
-                        cursor.getString(idxFilePath),
-                        cursor.getString(idxOriginalName),
-                        cursor.getLong(idxDuration),
-                        cursor.getInt(idxColor),
-                        cursor.getFloat(idxVolume),
-                        cursor.getInt(idxLoop) == 1,
-                        cursor.getInt(idxSortOrder),
-                        cursor.getLong(idxCreatedAt)
-                );
-                pads.add(pad);
+                pads.add(readPadFromCursor(cursor));
             }
         }
         return pads;
+    }
+
+    public SoundPad getPadById(long id) {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor cursor = db.query(TABLE_PADS, null, COL_ID + " = ?",
+                new String[]{String.valueOf(id)}, null, null, null)) {
+            if (cursor.moveToFirst()) {
+                return readPadFromCursor(cursor);
+            }
+        }
+        return null;
     }
 
     public long insertPad(SoundPad pad) {
@@ -107,6 +101,36 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         db.delete(TABLE_PADS, COL_ID + " = ?", new String[]{String.valueOf(id)});
     }
 
+    private SoundPad readPadFromCursor(Cursor cursor) {
+        int idxId = cursor.getColumnIndexOrThrow(COL_ID);
+        int idxTitle = cursor.getColumnIndexOrThrow(COL_TITLE);
+        int idxFilePath = cursor.getColumnIndexOrThrow(COL_FILE_PATH);
+        int idxOriginalName = cursor.getColumnIndexOrThrow(COL_ORIGINAL_FILE_NAME);
+        int idxDuration = cursor.getColumnIndexOrThrow(COL_DURATION_MS);
+        int idxColor = cursor.getColumnIndexOrThrow(COL_COLOR_HEX);
+        int idxVolume = cursor.getColumnIndexOrThrow(COL_VOLUME);
+        int idxLoop = cursor.getColumnIndexOrThrow(COL_LOOP);
+        int idxSortOrder = cursor.getColumnIndexOrThrow(COL_SORT_ORDER);
+        int idxCreatedAt = cursor.getColumnIndexOrThrow(COL_CREATED_AT);
+        int idxTrimStart = cursor.getColumnIndexOrThrow(COL_TRIM_START_MS);
+        int idxTrimEnd = cursor.getColumnIndexOrThrow(COL_TRIM_END_MS);
+
+        return new SoundPad(
+                cursor.getLong(idxId),
+                cursor.getString(idxTitle),
+                cursor.getString(idxFilePath),
+                cursor.getString(idxOriginalName),
+                cursor.getLong(idxDuration),
+                cursor.getInt(idxColor),
+                cursor.getFloat(idxVolume),
+                cursor.getInt(idxLoop) == 1,
+                cursor.getInt(idxSortOrder),
+                cursor.getLong(idxCreatedAt),
+                cursor.getLong(idxTrimStart),
+                cursor.getLong(idxTrimEnd)
+        );
+    }
+
     private ContentValues toContentValues(SoundPad pad) {
         ContentValues values = new ContentValues();
         values.put(COL_TITLE, pad.getTitle());
@@ -118,6 +142,8 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_LOOP, pad.isLoop() ? 1 : 0);
         values.put(COL_SORT_ORDER, pad.getSortOrder());
         values.put(COL_CREATED_AT, pad.getCreatedAt());
+        values.put(COL_TRIM_START_MS, Math.max(0L, pad.getTrimStartMs()));
+        values.put(COL_TRIM_END_MS, Math.max(0L, pad.getTrimEndMs()));
         return values;
     }
 }

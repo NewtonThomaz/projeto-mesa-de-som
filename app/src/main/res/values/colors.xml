@@ -12,4 +12,7 @@
     <color name="text_muted">#64748B</color>
     <color name="stroke_subtle">#334155</color>
     <color name="launcher_bg">#0F172A</color>
+    <color name="trim_bg">#0D0B10</color>
+    <color name="trim_purple">#A020B8</color>
+    <color name="trim_purple_light">#C255E8</color>
 </resources>

@@ -32,6 +32,8 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
     public interface OnPadInteractionListener {
         void onPadClick(SoundPad pad);
 
+        void onPadTrimClick(SoundPad pad);
+
         void onPadOptionsClick(SoundPad pad);
     }
 
@@ -147,6 +149,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
         private final View viewColorStrip;
         private final TextView textPadStatus;
         private final ImageView iconPadLoop;
+        private final ImageButton btnPadTrim;
         private final ImageButton btnPadOptions;
         private final TextView textPadTitle;
         private final ImageView iconPadState;
@@ -159,6 +162,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
             viewColorStrip = itemView.findViewById(R.id.viewColorStrip);
             textPadStatus = itemView.findViewById(R.id.textPadStatus);
             iconPadLoop = itemView.findViewById(R.id.iconPadLoop);
+            btnPadTrim = itemView.findViewById(R.id.btnPadTrim);
             btnPadOptions = itemView.findViewById(R.id.btnPadOptions);
             textPadTitle = itemView.findViewById(R.id.textPadTitle);
             iconPadState = itemView.findViewById(R.id.iconPadState);
@@ -178,6 +182,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
             textPadTitle.setText(pad.getTitle());
             iconPadLoop.setVisibility(pad.isLoop() ? View.VISIBLE : View.GONE);
             iconPadLoop.setImageTintList(ColorStateList.valueOf(pad.isLoop() ? padColor : secondaryText));
+            btnPadTrim.setImageTintList(ColorStateList.valueOf(pad.hasCustomTrim() ? padColor : secondaryText));
 
             int densityPx = Math.round(itemView.getResources().getDisplayMetrics().density);
 
@@ -235,6 +240,11 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                 }
                 return false;
             });
+            btnPadTrim.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onPadTrimClick(pad);
+                }
+            });
             btnPadOptions.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onPadOptionsClick(pad);
@@ -243,7 +253,8 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
         }
 
         void bindProgressOnly(SoundPad pad, boolean isActive, int positionMs, int durationMs) {
-            long totalMs = isActive && durationMs > 0 ? durationMs : pad.getDurationMs();
+            long effectiveDuration = pad.getEffectiveDurationMs();
+            long totalMs = isActive && durationMs > 0 ? durationMs : effectiveDuration;
             if (isActive && totalMs > 0) {
                 int progress = (int) Math.min(1000L, Math.max(0L, (positionMs * 1000L) / totalMs));
                 progressPad.setProgress(progress);
@@ -254,7 +265,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                 textPadTime.setText(TimeFormatter.formatDuration(positionMs));
             } else {
                 progressPad.setProgress(0);
-                textPadTime.setText(TimeFormatter.formatDuration(pad.getDurationMs()));
+                textPadTime.setText(TimeFormatter.formatDuration(effectiveDuration));
             }
         }
 
