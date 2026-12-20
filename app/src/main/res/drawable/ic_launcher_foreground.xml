@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 2x2 soundboard pads icon -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M31,28h18a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5H31a5,5 0 0,1 -5,-5V33a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M59,28h18a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5H59a5,5 0 0,1 -5,-5V33a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#8B5CF6"
+        android:pathData="M31,56h18a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5H31a5,5 0 0,1 -5,-5V61a5,5 0 0,1 5,-5z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M59,56h18a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5H59a5,5 0 0,1 -5,-5V61a5,5 0 0,1 5,-5z" />
+    <!-- Subtle inner play triangle in top-left pad -->
+    <path
+        android:fillColor="#052E16"
+        android:pathData="M37,35v14l11,-7z" />
+</vector>
