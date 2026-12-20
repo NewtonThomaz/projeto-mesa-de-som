@@ -165,7 +165,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
     static class PadViewHolder extends RecyclerView.ViewHolder {
         private final MaterialCardView cardPad;
         private final View viewColorStrip;
-        private final TextView textPadStatus;
         private final ImageView iconPadLoop;
         private final ImageView iconPadSelection;
         private final ImageButton btnPadTrim;
@@ -179,7 +178,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
             super(itemView);
             cardPad = itemView.findViewById(R.id.cardPad);
             viewColorStrip = itemView.findViewById(R.id.viewColorStrip);
-            textPadStatus = itemView.findViewById(R.id.textPadStatus);
             iconPadLoop = itemView.findViewById(R.id.iconPadLoop);
             iconPadSelection = itemView.findViewById(R.id.iconPadSelection);
             btnPadTrim = itemView.findViewById(R.id.btnPadTrim);
@@ -220,10 +218,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                     cardPad.setStrokeColor(dangerColor);
                     cardPad.setStrokeWidth(3 * densityPx);
 
-                    textPadStatus.setText(R.string.status_selected);
-                    textPadStatus.setTextColor(dangerColor);
-                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(dangerColor, 48)));
-
                     iconPadSelection.setImageResource(R.drawable.ic_check_circle);
                     iconPadSelection.setImageTintList(ColorStateList.valueOf(dangerColor));
                 } else {
@@ -231,10 +225,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                     cardPad.setCardBackgroundColor(baseSurface);
                     cardPad.setStrokeColor(subtleStroke);
                     cardPad.setStrokeWidth(Math.max(1, densityPx));
-
-                    textPadStatus.setText(R.string.status_ready);
-                    textPadStatus.setTextColor(secondaryText);
-                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#334155")));
 
                     iconPadSelection.setImageResource(R.drawable.ic_circle_outline);
                     iconPadSelection.setImageTintList(ColorStateList.valueOf(secondaryText));
@@ -255,10 +245,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                     cardPad.setStrokeColor(padColor);
                     cardPad.setStrokeWidth(3 * densityPx);
 
-                    textPadStatus.setText(R.string.status_playing);
-                    textPadStatus.setTextColor(padColor);
-                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(padColor, 48)));
-
                     iconPadState.setImageResource(R.drawable.ic_pause);
                     iconPadState.setImageTintList(ColorStateList.valueOf(padColor));
                     setProgressBarColor(padColor);
@@ -268,10 +254,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                     cardPad.setStrokeColor(amberColor);
                     cardPad.setStrokeWidth(3 * densityPx);
 
-                    textPadStatus.setText(R.string.status_paused);
-                    textPadStatus.setTextColor(amberColor);
-                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(amberColor, 48)));
-
                     iconPadState.setImageResource(R.drawable.ic_play);
                     iconPadState.setImageTintList(ColorStateList.valueOf(amberColor));
                     setProgressBarColor(amberColor);
@@ -279,10 +261,6 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                     cardPad.setCardBackgroundColor(baseSurface);
                     cardPad.setStrokeColor(ColorUtils.blendARGB(subtleStroke, padColor, 0.35f));
                     cardPad.setStrokeWidth(Math.max(1, densityPx));
-
-                    textPadStatus.setText(R.string.status_ready);
-                    textPadStatus.setTextColor(secondaryText);
-                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#334155")));
 
                     iconPadState.setImageResource(R.drawable.ic_play);
                     iconPadState.setImageTintList(ColorStateList.valueOf(secondaryText));
@@ -330,8 +308,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                 textPadTime.setText(TimeFormatter.formatDuration(positionMs));
             } else {
                 progressPad.setProgress(0);
-                String cat = pad.getCategory();
-                textPadTime.setText(TimeFormatter.formatDuration(effectiveDuration) + " • " + cat);
+                textPadTime.setText(TimeFormatter.formatDuration(effectiveDuration));
             }
         }
 

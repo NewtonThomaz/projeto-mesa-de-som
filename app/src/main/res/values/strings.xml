@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mesa de Som</string>
-    <string name="subtitle_empty">Offline • Nenhum som adicionado</string>
-    <string name="subtitle_count_one">%1$d som salvo offline</string>
-    <string name="subtitle_count_many">%1$d sons salvos offline</string>
     <string name="action_import">Importar</string>
     <string name="fab_add_sound">Adicionar Som</string>
     <string name="empty_title">Sua mesa de som está vazia</string>
-    <string name="empty_description">Adicione sons pelo Acervo interno organizado do app ou escolha áudios do gerenciador de arquivos do celular. Tudo funciona 100% offline.</string>
+    <string name="empty_description">Adicione sons pelo Acervo interno organizado do aplicativo ou escolha áudios do gerenciador de arquivos do celular.</string>
     <string name="empty_button">Adicionar Primeiro Som</string>
-    <string name="status_ready">PRONTO</string>
-    <string name="status_playing">TOCANDO</string>
-    <string name="status_paused">PAUSADO</string>
     <string name="importing_progress">Salvando áudios offline (%1$d/%2$d)…</string>
     <string name="importing_replace">Substituindo áudio offline…</string>
     <string name="import_success_one">%1$d áudio salvo offline com sucesso.</string>
@@ -34,7 +28,7 @@
     <string name="btn_cancel">Cancelar</string>
     <string name="btn_reset">Resetar</string>
     <string name="confirm_delete_title">Excluir botão?</string>
-    <string name="confirm_delete_message">O botão \"%1$s\" e a cópia offline do áudio serão removidos do app.</string>
+    <string name="confirm_delete_message">O botão \"%1$s\" e a cópia offline do áudio serão removidos do aplicativo.</string>
     <string name="error_empty_name">Informe um nome para o botão.</string>
     <string name="cd_options">Opções do botão</string>
     <string name="cd_trim">Definir início e fim</string>
@@ -69,7 +63,7 @@
     <string name="acervo_subtitle_count">%1$d áudios prontos para uso offline</string>
     <string name="acervo_search_hint">Buscar canção ou toque de corneta…</string>
     <string name="acervo_empty_title">Acervo vazio nesta versão</string>
-    <string name="acervo_empty_desc">Esta é a versão limpa do app. Use o Gerenciador de Arquivos para adicionar seus próprios áudios ou baixe a Versão Completa com 59 sons.</string>
+    <string name="acervo_empty_desc">Esta é a versão limpa do aplicativo. Use o Gerenciador de Arquivos para adicionar seus próprios áudios ou baixe a Versão Completa com 59 sons.</string>
     <string name="acervo_open_files_btn">Abrir Gerenciador de Arquivos</string>
     <string name="acervo_no_results_title">Nenhum áudio encontrado</string>
     <string name="acervo_no_results_desc">Tente outro termo de busca ou mude o filtro de categoria.</string>
@@ -79,7 +73,6 @@
     <string name="filter_all_count">Todos (%1$d)</string>
     <string name="main_search_hint">Buscar na sua mesa…</string>
     <string name="no_filter_results">Nenhum botão corresponde ao filtro atual.</string>
-    <string name="status_selected">SELECIONADO</string>
     <string name="selection_count_zero">Nenhum selecionado</string>
     <string name="selection_count_one">%1$d selecionado</string>
     <string name="selection_count_many">%1$d selecionados</string>
@@ -90,8 +83,8 @@
     <string name="cd_select_indicator">Selecionado para exclusão</string>
     <string name="confirm_batch_delete_title_one">Excluir 1 botão?</string>
     <string name="confirm_batch_delete_title_many">Excluir %1$d botões?</string>
-    <string name="confirm_batch_delete_message_one">O botão selecionado e sua cópia offline de áudio serão removidos do app.</string>
-    <string name="confirm_batch_delete_message_many">Os %1$d botões selecionados e suas cópias offline de áudio serão removidos do app.</string>
+    <string name="confirm_batch_delete_message_one">O botão selecionado e sua cópia offline de áudio serão removidos do aplicativo.</string>
+    <string name="confirm_batch_delete_message_many">Os %1$d botões selecionados e suas cópias offline de áudio serão removidos do aplicativo.</string>
     <string name="pads_deleted_many">%1$d botões excluídos.</string>
     <string name="source_batch_files_title">Importar em Lote (Várias Pastas)</string>
     <string name="source_batch_files_desc">Monte uma lista com vários arquivos de pastas diferentes e salve tudo junto</string>

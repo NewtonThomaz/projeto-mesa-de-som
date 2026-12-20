@@ -95,7 +95,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private MaterialCardView nowPlayingDeck;
     private View deckColorDot;
     private TextView textDeckTitle;
-    private TextView textDeckStatus;
     private SeekBar seekDeckProgress;
     private TextView textDeckTime;
     private MaterialButton btnDeckPlayPause;
@@ -256,7 +255,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         nowPlayingDeck = findViewById(R.id.nowPlayingDeck);
         deckColorDot = findViewById(R.id.deckColorDot);
         textDeckTitle = findViewById(R.id.textDeckTitle);
-        textDeckStatus = findViewById(R.id.textDeckStatus);
         seekDeckProgress = findViewById(R.id.seekDeckProgress);
         textDeckTime = findViewById(R.id.textDeckTime);
         btnDeckPlayPause = findViewById(R.id.btnDeckPlayPause);
@@ -578,18 +576,12 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             emptyStateView.setVisibility(View.VISIBLE);
             textNoFilterResults.setVisibility(View.GONE);
             recyclerPads.setVisibility(View.GONE);
-            toolbar.setSubtitle(R.string.subtitle_empty);
             adapter.setPads(currentPads);
             return;
         }
 
         organizerBar.setVisibility(View.VISIBLE);
         emptyStateView.setVisibility(View.GONE);
-        if (totalCount == 1) {
-            toolbar.setSubtitle(getString(R.string.subtitle_count_one, totalCount));
-        } else {
-            toolbar.setSubtitle(getString(R.string.subtitle_count_many, totalCount));
-        }
 
         List<SoundPad> filtered = new ArrayList<>();
         for (SoundPad pad : currentPads) {
@@ -911,17 +903,11 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         deckColorDot.setBackground(dotDrawable);
 
         if (state == PlaybackState.PLAYING) {
-            textDeckStatus.setText(R.string.status_playing);
-            textDeckStatus.setTextColor(padColor);
-            textDeckStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(padColor, 48)));
             btnDeckPlayPause.setIconResource(R.drawable.ic_pause);
             btnDeckPlayPause.setBackgroundTintList(ColorStateList.valueOf(padColor));
             seekDeckProgress.setProgressTintList(ColorStateList.valueOf(padColor));
             seekDeckProgress.setThumbTintList(ColorStateList.valueOf(padColor));
         } else {
-            textDeckStatus.setText(R.string.status_paused);
-            textDeckStatus.setTextColor(amberColor);
-            textDeckStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(amberColor, 48)));
             btnDeckPlayPause.setIconResource(R.drawable.ic_play);
             btnDeckPlayPause.setBackgroundTintList(ColorStateList.valueOf(amberColor));
             seekDeckProgress.setProgressTintList(ColorStateList.valueOf(amberColor));
@@ -947,7 +933,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         TextInputLayout inputLayoutName = dialogView.findViewById(R.id.inputLayoutPadName);
         TextInputEditText editName = dialogView.findViewById(R.id.editPadName);
         TextInputEditText editCategory = dialogView.findViewById(R.id.editPadCategory);
-        LinearLayout categoryPresetContainer = dialogView.findViewById(R.id.categoryPresetContainer);
         TextView textLinkedFile = dialogView.findViewById(R.id.textLinkedFile);
         TextView textTrimRange = dialogView.findViewById(R.id.textTrimRange);
         MaterialButton btnOpenTrimmer = dialogView.findViewById(R.id.btnOpenTrimmer);
@@ -960,7 +945,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
         editName.setText(pad.getTitle());
         editCategory.setText(pad.getCategory());
-        buildCategoryPresetChips(categoryPresetContainer, editCategory);
 
         String fileName = (pad.getOriginalFileName() != null && !pad.getOriginalFileName().isEmpty())
                 ? pad.getOriginalFileName()
@@ -1053,32 +1037,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
         currentEditDialog = dialog;
         dialog.show();
-    }
-
-    private void buildCategoryPresetChips(LinearLayout container, TextInputEditText targetInput) {
-        String[] presets = new String[]{
-                SoundPad.CATEGORY_CORNETA,
-                SoundPad.CATEGORY_CANCOES,
-                SoundPad.DEFAULT_CATEGORY
-        };
-        float density = getResources().getDisplayMetrics().density;
-        int marginPx = Math.round(6 * density);
-
-        for (String preset : presets) {
-            Chip chip = new Chip(this);
-            chip.setText(preset);
-            chip.setChipBackgroundColorResource(R.color.bg_surface);
-            chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-            chip.setChipStrokeColorResource(R.color.stroke_subtle);
-            chip.setChipStrokeWidth(density);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMarginEnd(marginPx);
-            chip.setLayoutParams(params);
-            chip.setOnClickListener(v -> targetInput.setText(preset));
-            container.addView(chip);
-        }
     }
 
     private void buildColorSwatches(LinearLayout container, int[] selectedColor) {

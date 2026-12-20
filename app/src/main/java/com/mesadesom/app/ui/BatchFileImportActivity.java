@@ -48,7 +48,6 @@ public class BatchFileImportActivity extends AppCompatActivity {
 
     private MaterialToolbar toolbar;
     private TextInputEditText editBatchCategory;
-    private LinearLayout categoryPresetContainer;
     private MaterialButton btnAddMoreFiles;
     private LinearLayout progressContainer;
     private TextView textProgressStatus;
@@ -112,7 +111,6 @@ public class BatchFileImportActivity extends AppCompatActivity {
     private void bindViews() {
         toolbar = findViewById(R.id.toolbarBatchImport);
         editBatchCategory = findViewById(R.id.editBatchCategory);
-        categoryPresetContainer = findViewById(R.id.batchCategoryPresetContainer);
         btnAddMoreFiles = findViewById(R.id.btnBatchAddMoreFiles);
         progressContainer = findViewById(R.id.batchProgressContainer);
         textProgressStatus = findViewById(R.id.textBatchProgressStatus);
@@ -132,29 +130,6 @@ public class BatchFileImportActivity extends AppCompatActivity {
 
     private void setupCategoryPresets() {
         editBatchCategory.setText(SoundPad.DEFAULT_CATEGORY);
-        String[] presets = new String[]{
-                SoundPad.DEFAULT_CATEGORY,
-                SoundPad.CATEGORY_CORNETA,
-                SoundPad.CATEGORY_CANCOES
-        };
-        float density = getResources().getDisplayMetrics().density;
-        int marginPx = Math.round(6 * density);
-
-        for (String preset : presets) {
-            Chip chip = new Chip(this);
-            chip.setText(preset);
-            chip.setChipBackgroundColorResource(R.color.bg_surface);
-            chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-            chip.setChipStrokeColorResource(R.color.stroke_subtle);
-            chip.setChipStrokeWidth(density);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMarginEnd(marginPx);
-            chip.setLayoutParams(params);
-            chip.setOnClickListener(v -> editBatchCategory.setText(preset));
-            categoryPresetContainer.addView(chip);
-        }
     }
 
     private void setupList() {
