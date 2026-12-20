@@ -431,15 +431,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         }
         View sheetView = LayoutInflater.from(this).inflate(R.layout.dialog_add_sound_source, null);
         MaterialCardView cardAcervo = sheetView.findViewById(R.id.cardSourceAcervo);
-        TextView textAcervoDesc = sheetView.findViewById(R.id.textSourceAcervoDesc);
         MaterialCardView cardFiles = sheetView.findViewById(R.id.cardSourceFiles);
         MaterialCardView cardBatchFiles = sheetView.findViewById(R.id.cardSourceBatchFiles);
-
-        if (bundledAcervoCount > 0) {
-            textAcervoDesc.setText(getString(R.string.source_acervo_desc_count, bundledAcervoCount));
-        } else {
-            textAcervoDesc.setText(R.string.source_acervo_desc_empty);
-        }
 
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         sheet.setContentView(sheetView);

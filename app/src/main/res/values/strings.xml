@@ -52,12 +52,8 @@
     <string name="trim_label_end">Fim</string>
     <string name="action_trim_now">Cortar</string>
     <string name="source_sheet_title">Adicionar Som</string>
-    <string name="source_sheet_subtitle">Escolha de onde deseja carregar o áudio para a sua mesa.</string>
     <string name="source_acervo_title">Acervo do Aplicativo</string>
-    <string name="source_acervo_desc_count">%1$d sons offline • adicione 1 ou selecione vários em lote</string>
-    <string name="source_acervo_desc_empty">Versão limpa (0 sons pré-carregados)</string>
     <string name="source_files_title">Gerenciador de Arquivos</string>
-    <string name="source_files_desc">Escolher 1 áudio ou segurar para selecionar vários</string>
     <string name="acervo_title">Acervo do Aplicativo</string>
     <string name="acervo_subtitle_empty">Nenhum áudio pré-carregado nesta versão</string>
     <string name="acervo_subtitle_count">%1$d áudios prontos para uso offline</string>
@@ -86,8 +82,7 @@
     <string name="confirm_batch_delete_message_one">O botão selecionado e sua cópia offline de áudio serão removidos do aplicativo.</string>
     <string name="confirm_batch_delete_message_many">Os %1$d botões selecionados e suas cópias offline de áudio serão removidos do aplicativo.</string>
     <string name="pads_deleted_many">%1$d botões excluídos.</string>
-    <string name="source_batch_files_title">Importar em Lote (Várias Pastas)</string>
-    <string name="source_batch_files_desc">Monte uma lista com vários arquivos de pastas diferentes e salve tudo junto</string>
+    <string name="source_batch_files_title">Importar em Lote</string>
     <string name="acervo_action_select_many">Selecionar</string>
     <string name="acervo_batch_add_one">Adicionar 1 som à mesa</string>
     <string name="acervo_batch_add_many">Adicionar %1$d sons à mesa</string>

@@ -17,7 +17,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="112dp"
+        android:minHeight="126dp"
         android:orientation="vertical">
 
         <!-- Faixa colorida superior identificando o pad -->
