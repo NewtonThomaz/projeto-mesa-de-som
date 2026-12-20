@@ -265,7 +265,8 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                 textPadTime.setText(TimeFormatter.formatDuration(positionMs));
             } else {
                 progressPad.setProgress(0);
-                textPadTime.setText(TimeFormatter.formatDuration(effectiveDuration));
+                String cat = pad.getCategory();
+                textPadTime.setText(TimeFormatter.formatDuration(effectiveDuration) + " • " + cat);
             }
         }
 

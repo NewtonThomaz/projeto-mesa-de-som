@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesa de Som — App Android Offline com Acervo e Editor de Ondas</title>
+  <meta name="description" content="Baixe o aplicativo Android Mesa de Som 100% offline. Escolha entre a versão já configurada com 59 sons no acervo organizado ou a versão limpa.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="#topo" aria-label="Mesa de Som início">
+      <svg class="brand-mark" viewBox="0 0 108 108" aria-hidden="true">
+        <rect width="108" height="108" rx="26" fill="#17243d"/>
+        <rect x="20" y="20" width="31" height="31" rx="7" fill="#10b981"/>
+        <rect x="57" y="20" width="31" height="31" rx="7" fill="#3b82f6"/>
+        <rect x="20" y="57" width="31" height="31" rx="7" fill="#8b5cf6"/>
+        <rect x="57" y="57" width="31" height="31" rx="7" fill="#f59e0b"/>
+        <path d="M31 28v15l12-7.5z" fill="#052e16"/>
+      </svg>
+      <span>Mesa de Som</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Navegação principal">
+      <a href="#recursos">Recursos</a>
+      <a href="#acervo">Acervo (59)</a>
+      <a href="#instalacao">Como instalar</a>
+      <a class="nav-cta" href="#download">Baixar APK</a>
+    </nav>
+  </header>
+
+  <main id="topo">
+
+    <section class="hero" aria-labelledby="hero-title">
+      <article class="hero-copy">
+        <span class="eyebrow">Android Nativo em Java • v1.2.0 • 100% Offline</span>
+        <h1 id="hero-title">Sua <em>mesa de som</em> rápida, organizada e sem internet.</h1>
+        <p class="hero-lead">
+          Feita para áudios longos com mais de 1 minuto. Escolha sons direto do acervo interno já organizado por categoria ou importe pelo gerenciador de arquivos, e defina o início e o fim exatos no editor visual de ondas.
+        </p>
+
+        <nav class="hero-actions" aria-label="Ações principais">
+          <a class="btn btn-primary" href="#download">Baixar com 59 Sons Inclusos</a>
+          <a class="btn btn-ghost" href="#acervo">Ver Lista do Acervo</a>
+        </nav>
+
+        <dl class="hero-metrics">
+          <span class="metric-pair">
+            <dt>No acervo pronto</dt>
+            <dd>59 áudios</dd>
+          </span>
+          <span class="metric-pair">
+            <dt>Uso de internet</dt>
+            <dd>0% (Offline)</dd>
+          </span>
+          <span class="metric-pair">
+            <dt>Compatibilidade</dt>
+            <dd>Android 7–15</dd>
+          </span>
+        </dl>
+      </article>
+
+      <figure class="phone-showcase" aria-label="Prévia interativa do aplicativo Mesa de Som">
+        <nav class="mode-switch" aria-label="Alternar tela da prévia">
+          <button class="mode-btn is-active" type="button" data-view="board">Mesa de Som</button>
+          <button class="mode-btn" type="button" data-view="trim">Editor de Ondas</button>
+        </nav>
+
+        <article class="phone-frame">
+          <section class="phone-screen" id="screenBoard" aria-label="Simulador da grade de botões">
+            <header class="phone-topbar">
+              <span>
+                <strong>Mesa de Som</strong>
+                <small>4 sons salvos offline</small>
+              </span>
+              <span class="mini-chip is-selected">+ Adicionar</span>
+            </header>
+
+            <nav class="phone-chip-row" aria-label="Filtros demonstrativos">
+              <span class="mini-chip is-selected">Todos (4)</span>
+              <span class="mini-chip">Toques de Corneta</span>
+              <span class="mini-chip">Canções</span>
+            </nav>
+
+            <ul class="pad-grid">
+              <li>
+                <button class="demo-pad" type="button" style="--pad-color:#10b981" data-title="Hino Nacional" data-duration-sec="194">
+                  <span class="pad-badge">PRONTO</span>
+                  <span class="pad-title">Hino Nacional</span>
+                  <span class="pad-meta">03:14 • Canções</span>
+                </button>
+              </li>
+              <li>
+                <button class="demo-pad" type="button" style="--pad-color:#f59e0b" data-title="Sentido" data-duration-sec="12">
+                  <span class="pad-badge">PRONTO</span>
+                  <span class="pad-title">Sentido</span>
+                  <span class="pad-meta">00:12 • Corneta</span>
+                </button>
+              </li>
+              <li>
+                <button class="demo-pad" type="button" style="--pad-color:#3b82f6" data-title="Canção do Exército" data-duration-sec="178">
+                  <span class="pad-badge">PRONTO</span>
+                  <span class="pad-title">Canção do Exército</span>
+                  <span class="pad-meta">02:58 • Canções</span>
+                </button>
+              </li>
+              <li>
+                <button class="demo-pad" type="button" style="--pad-color:#f97316" data-title="Apresentar Arma" data-duration-sec="14">
+                  <span class="pad-badge">PRONTO</span>
+                  <span class="pad-title">Apresentar Arma</span>
+                  <span class="pad-meta">00:14 • Corneta</span>
+                </button>
+              </li>
+            </ul>
+
+            <aside class="demo-deck" aria-live="polite">
+              <header class="demo-deck-top">
+                <strong id="demoDeckTitle">Toque em um botão acima</strong>
+                <span class="pad-badge" id="demoDeckState">AGUARDANDO</span>
+              </header>
+              <progress class="demo-deck-bar" id="demoDeckBar" value="0" max="100"></progress>
+              <footer class="demo-deck-meta">
+                <span id="demoDeckTime">00:00 / 00:00</span>
+                <span>Corta anterior • Pausa igual</span>
+              </footer>
+            </aside>
+          </section>
+
+          <section class="phone-screen phone-screen-trim" id="screenTrim" hidden aria-label="Prévia do editor visual de ondas">
+            <header class="trim-head">
+              <strong>← Canção do Exército</strong>
+              <span class="trim-save-pill">Salvar</span>
+            </header>
+
+            <section class="trim-times" aria-label="Tempos do trecho">
+              <span>Início<strong>00:04.2</strong></span>
+              <span class="accent">Trecho<strong>01:12.5</strong></span>
+              <span>Fim<strong>01:16.7</strong></span>
+            </section>
+
+            <figure class="trim-overview" style="margin-bottom:8px" aria-hidden="true">
+              <svg width="100%" height="100%" viewBox="0 0 280 44" preserveAspectRatio="none">
+                <path d="M0,22 Q18,2 38,8 T85,4 T130,18 T185,12 T235,19 L280,22 L235,25 T185,32 T130,26 T85,40 T38,36 Q18,42 0,22Z" fill="#c255e8" opacity="0.9"/>
+              </svg>
+            </figure>
+
+            <section class="trim-stage" aria-hidden="true">
+              <article class="trim-selection">
+                <span class="trim-handle left">&lt;</span>
+                <svg width="100%" height="92%" viewBox="0 0 180 200" preserveAspectRatio="none">
+                  <path d="M0,100 Q22,8 40,26 T76,4 T112,48 T148,70 L180,100 L148,130 T112,152 T76,196 T40,174 Q22,192 0,100Z" fill="#a827ca"/>
+                  <line x1="0" y1="100" x2="180" y2="100" stroke="#d67ef5" stroke-width="1"/>
+                </svg>
+                <span class="trim-handle right">&gt;</span>
+              </article>
+            </section>
+
+            <ul class="trim-controls" aria-hidden="true">
+              <li>−</li>
+              <li>|◀</li>
+              <li>▶</li>
+              <li>&gt;</li>
+              <li>+</li>
+            </ul>
+          </section>
+        </article>
+
+        <figcaption>Toque nos botões acima para testar a regra real do app: clicar em outro corta o anterior e clicar no mesmo pausa.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section-block" id="download" aria-labelledby="download-title">
+      <header class="section-heading">
+        <span class="eyebrow">Download Direto • APK Assinado</span>
+        <h2 id="download-title">Escolha qual edição baixar</h2>
+        <p>As duas versões têm exatamente o mesmo motor de áudio, editor visual de ondas, busca e organização por categorias. A diferença é se você quer o acervo de 59 sons já embutido no app.</p>
+      </header>
+
+      <section class="download-grid" aria-label="Opções de download do APK">
+        <article class="download-card is-featured">
+          <span class="card-badge">Recomendado • Pré-configurado</span>
+          <h3>Versão Completa (Com 59 Sons)</h3>
+          <p>Já vem com todas as <strong>18 Canções</strong> e <strong>41 Toques de Corneta</strong> salvos offline dentro do acervo organizado do próprio app.</p>
+
+          <p class="card-meta-row">
+            <span>Versão 1.2.0</span>
+            <span id="sizeCompleto">46.6 MB</span>
+            <span>59 sons inclusos</span>
+          </p>
+
+          <ul class="feature-checklist">
+            <li>Acervo interno dividido em <strong>Toques de Corneta</strong> e <strong>Canções</strong></li>
+            <li>Prévia de áudio (▶) e busca instantânea sem acentos</li>
+            <li>Também permite adicionar áudios do gerenciador de arquivos</li>
+            <li>Abre automaticamente o editor de início e fim ao escolher um som</li>
+          </ul>
+
+          <a class="btn btn-primary" href="./downloads/mesa-de-som-completo.apk" download="mesa-de-som-completo.apk">
+            Baixar Versão Completa (.apk)
+          </a>
+          <p class="download-note">Ideal para usar imediatamente em solenidades e formaturas sem precisar copiar MP3s um por um.</p>
+        </article>
+
+        <article class="download-card">
+          <span class="card-badge">Leve • Sob medida</span>
+          <h3>Versão Limpa (Padrão)</h3>
+          <p>Aplicativo super leve sem áudios pré-carregados. Perfeito para quem quer montar uma mesa exclusiva apenas com os próprios arquivos do celular.</p>
+
+          <p class="card-meta-row">
+            <span>Versão 1.2.0</span>
+            <span id="sizePadrao">4.8 MB</span>
+            <span>0 sons inclusos</span>
+          </p>
+
+          <ul class="feature-checklist">
+            <li>Organização completa por categorias personalizadas e busca</li>
+            <li>Editor visual de ondas com zoom até 32x e alças &lt; e &gt;</li>
+            <li>Streaming nativo para vários áudios maiores que 1 minuto</li>
+            <li>Baixíssimo uso de armazenamento no aparelho</li>
+          </ul>
+
+          <a class="btn btn-ghost" href="./downloads/mesa-de-som-padrao.apk" download="mesa-de-som-padrao.apk">
+            Baixar Versão Limpa (.apk)
+          </a>
+          <p class="download-note">Recomendado se você só pretende importar arquivos do seu próprio gerenciador de arquivos.</p>
+        </article>
+      </section>
+    </section>
+
+    <section class="section-block" id="recursos" aria-labelledby="recursos-title">
+      <header class="section-heading">
+        <span class="eyebrow">Por que funciona bem</span>
+        <h2 id="recursos-title">Organizado mesmo com dezenas de áudios longos</h2>
+        <p>Projetado em Java nativo para Android com armazenamento privado offline e baixo consumo de memória.</p>
+      </header>
+
+      <section class="features-grid" aria-label="Principais recursos">
+        <article class="feature-card">
+          <span class="feature-icon emerald" aria-hidden="true">♪</span>
+          <h3>Acervo ou Arquivos</h3>
+          <p>Ao clicar em <strong>Adicionar Som</strong>, escolha entre o acervo interno pré-carregado ou o gerenciador de arquivos do celular.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon amber" aria-hidden="true">▤</span>
+          <h3>Categorias e Busca</h3>
+          <p>Filtre sua mesa por <em>Toques de Corneta</em>, <em>Canções</em> ou <em>Meus Áudios</em> e encontre qualquer botão na hora, mesmo sem acentos.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon purple" aria-hidden="true">✂</span>
+          <h3>Editor de Início e Fim</h3>
+          <p>Toda vez que você adiciona ou troca um áudio, abre o editor de ondas com alças &lt; e &gt;, mini-mapa, zoom e botão para testar os últimos 3s.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-icon blue" aria-hidden="true">⚡</span>
+          <h3>Streaming Offline</h3>
+          <p>Áudios de 1 a 15 minutos tocam direto da memória interna do app sem estourar a RAM, cortando o anterior e pausando ao clicar no mesmo botão.</p>
+        </article>
+      </section>
+    </section>
+
+    <section class="section-block" id="acervo" aria-labelledby="acervo-title">
+      <header class="section-heading">
+        <span class="eyebrow">Conteúdo da Versão Completa</span>
+        <h2 id="acervo-title">Explore os 59 sons já inclusos no acervo</h2>
+        <p>Pesquise por nome ou filtre por categoria para conferir exatamente quais canções e toques de corneta acompanham a edição completa.</p>
+      </header>
+
+      <fieldset class="catalog-toolbar" aria-label="Filtros do acervo">
+        <label class="catalog-search" for="catalogSearchInput">
+          <span aria-hidden="true">🔍</span>
+          <input id="catalogSearchInput" type="search" placeholder="Buscar canção ou toque de corneta…">
+        </label>
+
+        <nav class="catalog-filters" aria-label="Categorias do acervo">
+          <button class="filter-chip is-active" type="button" data-category="ALL">Todos (59)</button>
+          <button class="filter-chip" type="button" data-category="Toques de Corneta">Toques de Corneta (41)</button>
+          <button class="filter-chip" type="button" data-category="Canções">Canções (18)</button>
+        </nav>
+      </fieldset>
+
+      <ul class="catalog-list" id="catalogList" aria-label="Lista de sons do acervo"></ul>
+      <p class="catalog-empty" id="catalogEmpty" hidden>Nenhum som encontrado para essa busca.</p>
+    </section>
+
+    <section class="section-block" id="instalacao" aria-labelledby="instalacao-title">
+      <header class="section-heading">
+        <span class="eyebrow">Instalação Simples</span>
+        <h2 id="instalacao-title">Como instalar no celular Android</h2>
+        <p>Leva menos de 1 minuto e não precisa de conta nem Play Store.</p>
+      </header>
+
+      <ol class="install-steps">
+        <li>
+          <h3>Baixe o APK escolhido</h3>
+          <p>Toque em <strong>Baixar Versão Completa</strong> (com os 59 sons) ou <strong>Versão Limpa</strong> logo acima.</p>
+        </li>
+        <li>
+          <h3>Abra o arquivo baixado</h3>
+          <p>Toque na notificação de download ou abra a pasta <em>Downloads</em> do celular e selecione o arquivo <code>.apk</code>.</p>
+        </li>
+        <li>
+          <h3>Permita a instalação e use offline</h3>
+          <p>Se o Android pedir permissão para fontes desconhecidas, ative apenas para o navegador, conclua a instalação e pronto.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section-block" aria-labelledby="faq-title">
+      <header class="section-heading">
+        <h2 id="faq-title">Perguntas frequentes</h2>
+      </header>
+
+      <section class="faq-list">
+        <details>
+          <summary>Os 59 sons já aparecem bagunçados na tela inicial?</summary>
+          <p>Não! Na Versão Completa eles ficam guardados de forma organizada dentro do <strong>Acervo do Aplicativo</strong>, divididos em <em>Toques de Corneta</em> e <em>Canções</em>. Você escolhe apenas os botões que quer colocar na sua mesa principal, e ainda pode filtrar por categoria e buscar por nome.</p>
+        </details>
+        <details>
+          <summary>Precisa de internet depois de instalar?</summary>
+          <p>Não. Tanto os sons do acervo quanto os áudios que você enviar pelo gerenciador de arquivos ficam armazenados localmente dentro do aplicativo para funcionar 100% offline.</p>
+        </details>
+        <details>
+          <summary>Se eu atualizar o app vou perder os sons que já configurei?</summary>
+          <p>Não. As migrações do banco SQLite preservam todos os seus botões, cores, volumes, categorias e marcações de início e fim.</p>
+        </details>
+      </section>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <span><strong>Mesa de Som v1.2.0</strong> • Android Nativo em Java (7.0 ao 15) • Pronto para Vercel</span>
+    <a href="https://github.com/NewtonThomaz/projeto-mesa-de-som" target="_blank" rel="noopener noreferrer">Ver código no GitHub</a>
+  </footer>
+
+  <script src="./catalog-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

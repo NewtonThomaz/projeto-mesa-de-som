@@ -131,9 +131,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:text="02:34" />
+                    android:textSize="11.5sp"
+                    tools:text="02:34 • Canções" />
             </LinearLayout>
 
             <ProgressBar

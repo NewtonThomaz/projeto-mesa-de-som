@@ -3,6 +3,10 @@ package com.mesadesom.app.model;
 public class SoundPad {
     public static final long MIN_TRIM_SEGMENT_MS = 200L;
 
+    public static final String DEFAULT_CATEGORY = "Meus Áudios";
+    public static final String CATEGORY_CORNETA = "Toques de Corneta";
+    public static final String CATEGORY_CANCOES = "Canções";
+
     public static final int[] PAD_COLORS = new int[]{
             0xFF10B981, // Esmeralda
             0xFF06B6D4, // Ciano
@@ -26,6 +30,7 @@ public class SoundPad {
     private long createdAt;
     private long trimStartMs;
     private long trimEndMs;
+    private String category;
 
     public SoundPad() {
         this.colorHex = PAD_COLORS[0];
@@ -33,18 +38,27 @@ public class SoundPad {
         this.loop = false;
         this.trimStartMs = 0L;
         this.trimEndMs = 0L;
+        this.category = DEFAULT_CATEGORY;
     }
 
     public SoundPad(long id, String title, String filePath, String originalFileName,
                     long durationMs, int colorHex, float volume, boolean loop,
                     int sortOrder, long createdAt) {
         this(id, title, filePath, originalFileName, durationMs, colorHex, volume, loop,
-                sortOrder, createdAt, 0L, 0L);
+                sortOrder, createdAt, 0L, 0L, DEFAULT_CATEGORY);
     }
 
     public SoundPad(long id, String title, String filePath, String originalFileName,
                     long durationMs, int colorHex, float volume, boolean loop,
                     int sortOrder, long createdAt, long trimStartMs, long trimEndMs) {
+        this(id, title, filePath, originalFileName, durationMs, colorHex, volume, loop,
+                sortOrder, createdAt, trimStartMs, trimEndMs, DEFAULT_CATEGORY);
+    }
+
+    public SoundPad(long id, String title, String filePath, String originalFileName,
+                    long durationMs, int colorHex, float volume, boolean loop,
+                    int sortOrder, long createdAt, long trimStartMs, long trimEndMs,
+                    String category) {
         this.id = id;
         this.title = title;
         this.filePath = filePath;
@@ -57,6 +71,15 @@ public class SoundPad {
         this.createdAt = createdAt;
         this.trimStartMs = Math.max(0L, trimStartMs);
         this.trimEndMs = Math.max(0L, trimEndMs);
+        this.category = sanitizeCategory(category);
+    }
+
+    public static String sanitizeCategory(String category) {
+        if (category == null) {
+            return DEFAULT_CATEGORY;
+        }
+        String trimmed = category.trim();
+        return trimmed.isEmpty() ? DEFAULT_CATEGORY : trimmed;
     }
 
     public static float clampVolume(float volume) {
@@ -188,5 +211,13 @@ public class SoundPad {
 
     public void setTrimEndMs(long trimEndMs) {
         this.trimEndMs = Math.max(0L, trimEndMs);
+    }
+
+    public String getCategory() {
+        return sanitizeCategory(category);
+    }
+
+    public void setCategory(String category) {
+        this.category = sanitizeCategory(category);
     }
 }

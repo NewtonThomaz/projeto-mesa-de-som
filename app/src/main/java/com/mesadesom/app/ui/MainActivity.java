@@ -7,9 +7,12 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -23,16 +26,19 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -42,26 +48,36 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.mesadesom.app.R;
 import com.mesadesom.app.audio.PlaybackState;
 import com.mesadesom.app.audio.SoundPlayerManager;
+import com.mesadesom.app.data.AcervoManager;
 import com.mesadesom.app.data.AudioStorageManager;
 import com.mesadesom.app.data.PadDatabaseHelper;
 import com.mesadesom.app.model.SoundPad;
+import com.mesadesom.app.util.TextSearchNormalizer;
 import com.mesadesom.app.util.TimeFormatter;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity implements SoundPadAdapter.OnPadInteractionListener, SoundPlayerManager.Listener {
     private static final String[] AUDIO_MIME_TYPES = new String[]{"audio/*"};
+    private static final String FILTER_ALL = "__ALL__";
 
     private MaterialToolbar toolbar;
+    private LinearLayout organizerBar;
+    private EditText editMainSearch;
+    private ImageButton btnClearMainSearch;
+    private ChipGroup chipGroupCategories;
     private LinearLayout importProgressContainer;
     private TextView textImportStatus;
     private LinearProgressIndicator importProgressBar;
     private RecyclerView recyclerPads;
+    private TextView textNoFilterResults;
     private LinearLayout emptyStateView;
     private ExtendedFloatingActionButton fabAddSound;
 
@@ -77,15 +93,22 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private SoundPadAdapter adapter;
     private PadDatabaseHelper dbHelper;
     private AudioStorageManager storageManager;
+    private AcervoManager acervoManager;
     private SoundPlayerManager playerManager;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     private final List<SoundPad> currentPads = new ArrayList<>();
     private final ArrayDeque<Long> pendingTrimPadIds = new ArrayDeque<>();
+    private String selectedCategory = FILTER_ALL;
+    private String currentSearchQuery = "";
+    private int bundledAcervoCount = 0;
+
     private SoundPad padPendingReplacement = null;
     private AlertDialog currentEditDialog = null;
+    private BottomSheetDialog sourceSheetDialog = null;
     private boolean userSeekingDeck = false;
     private boolean isImporting = false;
+    private boolean rebuildingChips = false;
 
     private final ActivityResultLauncher<String[]> importMultipleAudiosLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
@@ -109,6 +132,23 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 openNextPendingTrimmer();
             });
 
+    private final ActivityResultLauncher<Intent> acervoLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Intent data = result.getData();
+                    if (data.getBooleanExtra(AcervoActivity.EXTRA_OPEN_FILE_MANAGER, false)) {
+                        openMultiAudioPicker();
+                        return;
+                    }
+                    long addedPadId = data.getLongExtra(AcervoActivity.EXTRA_ADDED_PAD_ID, -1L);
+                    loadPadsFromDatabase();
+                    if (addedPadId > 0L) {
+                        pendingTrimPadIds.clear();
+                        openTrimmerById(addedPadId);
+                    }
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
@@ -117,14 +157,21 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
         dbHelper = new PadDatabaseHelper(this);
         storageManager = new AudioStorageManager(this);
+        acervoManager = new AcervoManager(this);
         playerManager = new SoundPlayerManager(this, this);
 
         bindViews();
         applyEdgeToEdgeInsets();
         setupToolbar();
+        setupOrganizerBar();
         setupRecyclerView();
         setupDeckControls();
         setupButtons();
+
+        ioExecutor.execute(() -> {
+            int count = acervoManager.getBundledCount();
+            runOnUiThread(() -> bundledAcervoCount = count);
+        });
 
         loadPadsFromDatabase();
     }
@@ -143,6 +190,9 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         if (currentEditDialog != null && currentEditDialog.isShowing()) {
             currentEditDialog.dismiss();
         }
+        if (sourceSheetDialog != null && sourceSheetDialog.isShowing()) {
+            sourceSheetDialog.dismiss();
+        }
         if (playerManager != null) {
             playerManager.release();
         }
@@ -151,10 +201,15 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
     private void bindViews() {
         toolbar = findViewById(R.id.toolbar);
+        organizerBar = findViewById(R.id.organizerBar);
+        editMainSearch = findViewById(R.id.editMainSearch);
+        btnClearMainSearch = findViewById(R.id.btnClearMainSearch);
+        chipGroupCategories = findViewById(R.id.chipGroupCategories);
         importProgressContainer = findViewById(R.id.importProgressContainer);
         textImportStatus = findViewById(R.id.textImportStatus);
         importProgressBar = findViewById(R.id.importProgressBar);
         recyclerPads = findViewById(R.id.recyclerPads);
+        textNoFilterResults = findViewById(R.id.textNoFilterResults);
         emptyStateView = findViewById(R.id.emptyStateView);
         fabAddSound = findViewById(R.id.fabAddSound);
 
@@ -179,10 +234,42 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private void setupToolbar() {
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_import_audio) {
-                openMultiAudioPicker();
+                showAddSoundSourceSheet();
                 return true;
             }
             return false;
+        });
+    }
+
+    private void setupOrganizerBar() {
+        editMainSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentSearchQuery = (s != null) ? s.toString() : "";
+                btnClearMainSearch.setVisibility(currentSearchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                applyMainFilter();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        btnClearMainSearch.setOnClickListener(v -> editMainSearch.setText(""));
+
+        chipGroupCategories.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (rebuildingChips || checkedIds.isEmpty()) {
+                return;
+            }
+            Chip checked = group.findViewById(checkedIds.get(0));
+            if (checked != null && checked.getTag() instanceof String) {
+                selectedCategory = (String) checked.getTag();
+                applyMainFilter();
+            }
         });
     }
 
@@ -206,8 +293,41 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
     private void setupButtons() {
         MaterialButton btnEmptyImport = findViewById(R.id.btnEmptyImport);
-        btnEmptyImport.setOnClickListener(v -> openMultiAudioPicker());
-        fabAddSound.setOnClickListener(v -> openMultiAudioPicker());
+        btnEmptyImport.setOnClickListener(v -> showAddSoundSourceSheet());
+        fabAddSound.setOnClickListener(v -> showAddSoundSourceSheet());
+    }
+
+    private void showAddSoundSourceSheet() {
+        if (isImporting) {
+            return;
+        }
+        View sheetView = LayoutInflater.from(this).inflate(R.layout.dialog_add_sound_source, null);
+        MaterialCardView cardAcervo = sheetView.findViewById(R.id.cardSourceAcervo);
+        TextView textAcervoDesc = sheetView.findViewById(R.id.textSourceAcervoDesc);
+        MaterialCardView cardFiles = sheetView.findViewById(R.id.cardSourceFiles);
+
+        if (bundledAcervoCount > 0) {
+            textAcervoDesc.setText(getString(R.string.source_acervo_desc_count, bundledAcervoCount));
+        } else {
+            textAcervoDesc.setText(R.string.source_acervo_desc_empty);
+        }
+
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        sheet.setContentView(sheetView);
+
+        cardAcervo.setOnClickListener(v -> {
+            sheet.dismiss();
+            playerManager.stop();
+            acervoLauncher.launch(new Intent(this, AcervoActivity.class));
+        });
+
+        cardFiles.setOnClickListener(v -> {
+            sheet.dismiss();
+            openMultiAudioPicker();
+        });
+
+        sourceSheetDialog = sheet;
+        sheet.show();
     }
 
     private void setupDeckControls() {
@@ -260,10 +380,91 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             runOnUiThread(() -> {
                 currentPads.clear();
                 currentPads.addAll(loaded);
-                adapter.setPads(currentPads);
-                updateEmptyAndHeaderState();
+                rebuildCategoryChips();
+                applyMainFilter();
             });
         });
+    }
+
+    private void rebuildCategoryChips() {
+        rebuildingChips = true;
+        chipGroupCategories.removeAllViews();
+
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (SoundPad pad : currentPads) {
+            String cat = pad.getCategory();
+            Integer prev = counts.get(cat);
+            counts.put(cat, prev == null ? 1 : prev + 1);
+        }
+
+        if (!FILTER_ALL.equals(selectedCategory) && !counts.containsKey(selectedCategory)) {
+            selectedCategory = FILTER_ALL;
+        }
+
+        Chip allChip = createCategoryChip(getString(R.string.filter_all_count, currentPads.size()), FILTER_ALL);
+        allChip.setChecked(FILTER_ALL.equals(selectedCategory));
+        chipGroupCategories.addView(allChip);
+
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            String label = entry.getKey() + " (" + entry.getValue() + ")";
+            Chip chip = createCategoryChip(label, entry.getKey());
+            chip.setChecked(entry.getKey().equals(selectedCategory));
+            chipGroupCategories.addView(chip);
+        }
+        rebuildingChips = false;
+    }
+
+    private Chip createCategoryChip(String text, String categoryTag) {
+        Chip chip = new Chip(this);
+        chip.setId(View.generateViewId());
+        chip.setText(text);
+        chip.setTag(categoryTag);
+        chip.setCheckable(true);
+        chip.setClickable(true);
+        chip.setChipBackgroundColorResource(R.color.bg_surface);
+        chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        chip.setChipStrokeColorResource(R.color.stroke_subtle);
+        chip.setChipStrokeWidth(getResources().getDisplayMetrics().density);
+        return chip;
+    }
+
+    private void applyMainFilter() {
+        int totalCount = currentPads.size();
+        if (totalCount == 0) {
+            organizerBar.setVisibility(View.GONE);
+            emptyStateView.setVisibility(View.VISIBLE);
+            textNoFilterResults.setVisibility(View.GONE);
+            recyclerPads.setVisibility(View.GONE);
+            toolbar.setSubtitle(R.string.subtitle_empty);
+            adapter.setPads(currentPads);
+            return;
+        }
+
+        organizerBar.setVisibility(View.VISIBLE);
+        emptyStateView.setVisibility(View.GONE);
+        if (totalCount == 1) {
+            toolbar.setSubtitle(getString(R.string.subtitle_count_one, totalCount));
+        } else {
+            toolbar.setSubtitle(getString(R.string.subtitle_count_many, totalCount));
+        }
+
+        List<SoundPad> filtered = new ArrayList<>();
+        for (SoundPad pad : currentPads) {
+            boolean matchesCategory = FILTER_ALL.equals(selectedCategory) || selectedCategory.equals(pad.getCategory());
+            boolean matchesQuery = TextSearchNormalizer.matches(currentSearchQuery, pad.getTitle(), pad.getCategory());
+            if (matchesCategory && matchesQuery) {
+                filtered.add(pad);
+            }
+        }
+
+        adapter.setPads(filtered);
+        if (filtered.isEmpty()) {
+            recyclerPads.setVisibility(View.GONE);
+            textNoFilterResults.setVisibility(View.VISIBLE);
+        } else {
+            textNoFilterResults.setVisibility(View.GONE);
+            recyclerPads.setVisibility(View.VISIBLE);
+        }
     }
 
     private void importAudioUris(List<Uri> uris) {
@@ -303,6 +504,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                     pad.setCreatedAt(now + i);
                     pad.setTrimStartMs(0L);
                     pad.setTrimEndMs(0L);
+                    pad.setCategory(SoundPad.DEFAULT_CATEGORY);
 
                     long id = dbHelper.insertPad(pad);
                     if (id > 0) {
@@ -332,8 +534,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
                 currentPads.clear();
                 currentPads.addAll(updatedList);
-                adapter.setPads(currentPads);
-                updateEmptyAndHeaderState();
+                rebuildCategoryChips();
+                applyMainFilter();
 
                 if (finalFail > 0 && finalSuccess > 0) {
                     Toast.makeText(this, getString(R.string.import_error_partial, finalSuccess, finalFail), Toast.LENGTH_LONG).show();
@@ -382,7 +584,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                     fabAddSound.setEnabled(true);
                     currentPads.clear();
                     currentPads.addAll(updatedList);
-                    adapter.setPads(currentPads);
+                    rebuildCategoryChips();
+                    applyMainFilter();
                     openTrimmer(targetPad);
                 });
             } catch (IOException | RuntimeException e) {
@@ -394,23 +597,6 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 });
             }
         });
-    }
-
-    private void updateEmptyAndHeaderState() {
-        int count = currentPads.size();
-        if (count == 0) {
-            emptyStateView.setVisibility(View.VISIBLE);
-            recyclerPads.setVisibility(View.GONE);
-            toolbar.setSubtitle(R.string.subtitle_empty);
-        } else if (count == 1) {
-            emptyStateView.setVisibility(View.GONE);
-            recyclerPads.setVisibility(View.VISIBLE);
-            toolbar.setSubtitle(getString(R.string.subtitle_count_one, count));
-        } else {
-            emptyStateView.setVisibility(View.GONE);
-            recyclerPads.setVisibility(View.VISIBLE);
-            toolbar.setSubtitle(getString(R.string.subtitle_count_many, count));
-        }
     }
 
     @Override
@@ -469,13 +655,22 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
+    private SoundPad findPadInAll(long padId) {
+        for (SoundPad pad : currentPads) {
+            if (pad.getId() == padId) {
+                return pad;
+            }
+        }
+        return null;
+    }
+
     private void updateDeckUI(long activePadId, PlaybackState state, int positionMs, int durationMs) {
         if (activePadId == -1L || state == PlaybackState.IDLE) {
             nowPlayingDeck.setVisibility(View.GONE);
             return;
         }
 
-        SoundPad activePad = adapter.findPadById(activePadId);
+        SoundPad activePad = findPadInAll(activePadId);
         if (activePad == null) {
             nowPlayingDeck.setVisibility(View.GONE);
             return;
@@ -529,6 +724,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_pad, null);
         TextInputLayout inputLayoutName = dialogView.findViewById(R.id.inputLayoutPadName);
         TextInputEditText editName = dialogView.findViewById(R.id.editPadName);
+        TextInputEditText editCategory = dialogView.findViewById(R.id.editPadCategory);
+        LinearLayout categoryPresetContainer = dialogView.findViewById(R.id.categoryPresetContainer);
         TextView textLinkedFile = dialogView.findViewById(R.id.textLinkedFile);
         TextView textTrimRange = dialogView.findViewById(R.id.textTrimRange);
         MaterialButton btnOpenTrimmer = dialogView.findViewById(R.id.btnOpenTrimmer);
@@ -540,6 +737,9 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         MaterialButton btnDeletePad = dialogView.findViewById(R.id.btnDeletePad);
 
         editName.setText(pad.getTitle());
+        editCategory.setText(pad.getCategory());
+        buildCategoryPresetChips(categoryPresetContainer, editCategory);
+
         String fileName = (pad.getOriginalFileName() != null && !pad.getOriginalFileName().isEmpty())
                 ? pad.getOriginalFileName()
                 : "áudio local";
@@ -605,7 +805,9 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             }
             inputLayoutName.setError(null);
 
+            String newCat = (editCategory.getText() != null) ? editCategory.getText().toString().trim() : "";
             pad.setTitle(newName);
+            pad.setCategory(newCat);
             pad.setColorHex(selectedColor[0]);
             pad.setVolume(seekVolume.getProgress() / 100f);
             pad.setLoop(switchLoop.isChecked());
@@ -616,7 +818,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                 runOnUiThread(() -> {
                     currentPads.clear();
                     currentPads.addAll(updated);
-                    adapter.setPads(currentPads);
+                    rebuildCategoryChips();
+                    applyMainFilter();
                     playerManager.updateActivePadSettings(pad);
                     updateDeckUI(playerManager.getActivePadId(), playerManager.getState(),
                             playerManager.getLastPositionMs(), playerManager.getLastDurationMs());
@@ -628,6 +831,32 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
         currentEditDialog = dialog;
         dialog.show();
+    }
+
+    private void buildCategoryPresetChips(LinearLayout container, TextInputEditText targetInput) {
+        String[] presets = new String[]{
+                SoundPad.CATEGORY_CORNETA,
+                SoundPad.CATEGORY_CANCOES,
+                SoundPad.DEFAULT_CATEGORY
+        };
+        float density = getResources().getDisplayMetrics().density;
+        int marginPx = Math.round(6 * density);
+
+        for (String preset : presets) {
+            Chip chip = new Chip(this);
+            chip.setText(preset);
+            chip.setChipBackgroundColorResource(R.color.bg_surface);
+            chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            chip.setChipStrokeColorResource(R.color.stroke_subtle);
+            chip.setChipStrokeWidth(density);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginEnd(marginPx);
+            chip.setLayoutParams(params);
+            chip.setOnClickListener(v -> targetInput.setText(preset));
+            container.addView(chip);
+        }
     }
 
     private void buildColorSwatches(LinearLayout container, int[] selectedColor) {
@@ -690,8 +919,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             runOnUiThread(() -> {
                 currentPads.clear();
                 currentPads.addAll(updated);
-                adapter.setPads(currentPads);
-                updateEmptyAndHeaderState();
+                rebuildCategoryChips();
+                applyMainFilter();
                 Toast.makeText(this, R.string.pad_deleted, Toast.LENGTH_SHORT).show();
             });
         });

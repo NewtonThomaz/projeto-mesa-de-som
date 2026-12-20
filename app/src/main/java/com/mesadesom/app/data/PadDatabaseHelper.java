@@ -13,7 +13,7 @@ import java.util.List;
 
 public class PadDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "mesa_de_som.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
 
     private static final String TABLE_PADS = "sound_pads";
     private static final String COL_ID = "id";
@@ -28,6 +28,7 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_CREATED_AT = "created_at";
     private static final String COL_TRIM_START_MS = "trim_start_ms";
     private static final String COL_TRIM_END_MS = "trim_end_ms";
+    private static final String COL_CATEGORY = "category";
 
     public PadDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -47,7 +48,8 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
                 + COL_SORT_ORDER + " INTEGER NOT NULL DEFAULT 0, "
                 + COL_CREATED_AT + " INTEGER NOT NULL DEFAULT 0, "
                 + COL_TRIM_START_MS + " INTEGER NOT NULL DEFAULT 0, "
-                + COL_TRIM_END_MS + " INTEGER NOT NULL DEFAULT 0"
+                + COL_TRIM_END_MS + " INTEGER NOT NULL DEFAULT 0, "
+                + COL_CATEGORY + " TEXT NOT NULL DEFAULT '" + SoundPad.DEFAULT_CATEGORY + "'"
                 + ")";
         db.execSQL(createTable);
     }
@@ -57,6 +59,9 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE " + TABLE_PADS + " ADD COLUMN " + COL_TRIM_START_MS + " INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE " + TABLE_PADS + " ADD COLUMN " + COL_TRIM_END_MS + " INTEGER NOT NULL DEFAULT 0");
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE " + TABLE_PADS + " ADD COLUMN " + COL_CATEGORY + " TEXT NOT NULL DEFAULT '" + SoundPad.DEFAULT_CATEGORY + "'");
         }
     }
 
@@ -114,6 +119,7 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         int idxCreatedAt = cursor.getColumnIndexOrThrow(COL_CREATED_AT);
         int idxTrimStart = cursor.getColumnIndexOrThrow(COL_TRIM_START_MS);
         int idxTrimEnd = cursor.getColumnIndexOrThrow(COL_TRIM_END_MS);
+        int idxCategory = cursor.getColumnIndexOrThrow(COL_CATEGORY);
 
         return new SoundPad(
                 cursor.getLong(idxId),
@@ -127,7 +133,8 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
                 cursor.getInt(idxSortOrder),
                 cursor.getLong(idxCreatedAt),
                 cursor.getLong(idxTrimStart),
-                cursor.getLong(idxTrimEnd)
+                cursor.getLong(idxTrimEnd),
+                cursor.getString(idxCategory)
         );
     }
 
@@ -144,6 +151,7 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_CREATED_AT, pad.getCreatedAt());
         values.put(COL_TRIM_START_MS, Math.max(0L, pad.getTrimStartMs()));
         values.put(COL_TRIM_END_MS, Math.max(0L, pad.getTrimEndMs()));
+        values.put(COL_CATEGORY, pad.getCategory());
         return values;
     }
 }

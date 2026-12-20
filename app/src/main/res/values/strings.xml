@@ -7,8 +7,8 @@
     <string name="action_import">Importar</string>
     <string name="fab_add_sound">Adicionar Som</string>
     <string name="empty_title">Sua mesa de som está vazia</string>
-    <string name="empty_description">Envie áudios do gerenciador de arquivos do celular. Eles ficam salvos dentro do app para tocar 100% offline, mesmo com mais de 1 minuto.</string>
-    <string name="empty_button">Escolher Áudios do Celular</string>
+    <string name="empty_description">Adicione sons pelo Acervo interno organizado do app ou escolha áudios do gerenciador de arquivos do celular. Tudo funciona 100% offline.</string>
+    <string name="empty_button">Adicionar Primeiro Som</string>
     <string name="status_ready">PRONTO</string>
     <string name="status_playing">TOCANDO</string>
     <string name="status_paused">PAUSADO</string>
@@ -21,6 +21,7 @@
     <string name="replace_success">Áudio substituído e salvo offline.</string>
     <string name="edit_pad_title">Configurar Botão</string>
     <string name="label_pad_name">Nome do botão</string>
+    <string name="label_pad_category">Categoria</string>
     <string name="label_pad_color">Cor do botão</string>
     <string name="label_pad_volume">Volume individual: %1$d%%</string>
     <string name="label_pad_loop">Repetir continuamente (Loop)</string>
@@ -46,6 +47,7 @@
     <string name="cd_play_pause">Tocar ou pausar</string>
     <string name="cd_stop">Parar reprodução</string>
     <string name="cd_loop_active">Loop ativado</string>
+    <string name="cd_clear_search">Limpar busca</string>
     <string name="pad_saved">Alterações salvas.</string>
     <string name="pad_deleted">Botão excluído.</string>
     <string name="trim_saved">Início e fim do áudio salvos.</string>
@@ -55,4 +57,26 @@
     <string name="trim_label_duration">Trecho</string>
     <string name="trim_label_end">Fim</string>
     <string name="action_trim_now">Cortar</string>
+    <string name="source_sheet_title">Adicionar Som</string>
+    <string name="source_sheet_subtitle">Escolha de onde deseja carregar o áudio para a sua mesa.</string>
+    <string name="source_acervo_title">Acervo do Aplicativo</string>
+    <string name="source_acervo_desc_count">%1$d sons offline organizados (Canções e Toques de Corneta)</string>
+    <string name="source_acervo_desc_empty">Versão limpa (0 sons pré-carregados)</string>
+    <string name="source_files_title">Gerenciador de Arquivos</string>
+    <string name="source_files_desc">Selecionar MP3, WAV, M4A ou OGG das pastas do celular</string>
+    <string name="acervo_title">Acervo do Aplicativo</string>
+    <string name="acervo_subtitle_empty">Nenhum áudio pré-carregado nesta versão</string>
+    <string name="acervo_subtitle_count">%1$d áudios prontos para uso offline</string>
+    <string name="acervo_search_hint">Buscar canção ou toque de corneta…</string>
+    <string name="acervo_empty_title">Acervo vazio nesta versão</string>
+    <string name="acervo_empty_desc">Esta é a versão limpa do app. Use o Gerenciador de Arquivos para adicionar seus próprios áudios ou baixe a Versão Completa com 59 sons.</string>
+    <string name="acervo_open_files_btn">Abrir Gerenciador de Arquivos</string>
+    <string name="acervo_no_results_title">Nenhum áudio encontrado</string>
+    <string name="acervo_no_results_desc">Tente outro termo de busca ou mude o filtro de categoria.</string>
+    <string name="acervo_already_added">Na mesa</string>
+    <string name="acervo_btn_use">+ Usar</string>
+    <string name="acervo_preview_error">Não foi possível reproduzir a prévia.</string>
+    <string name="filter_all_count">Todos (%1$d)</string>
+    <string name="main_search_hint">Buscar na sua mesa…</string>
+    <string name="no_filter_results">Nenhum botão corresponde ao filtro atual.</string>
 </resources>
