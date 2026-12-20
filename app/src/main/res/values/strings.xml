@@ -79,4 +79,18 @@
     <string name="filter_all_count">Todos (%1$d)</string>
     <string name="main_search_hint">Buscar na sua mesa…</string>
     <string name="no_filter_results">Nenhum botão corresponde ao filtro atual.</string>
+    <string name="status_selected">SELECIONADO</string>
+    <string name="selection_count_zero">Nenhum selecionado</string>
+    <string name="selection_count_one">%1$d selecionado</string>
+    <string name="selection_count_many">%1$d selecionados</string>
+    <string name="btn_select_all">Todos</string>
+    <string name="btn_clear_selection">Limpar</string>
+    <string name="btn_delete_short">Excluir</string>
+    <string name="cd_exit_selection">Sair da seleção</string>
+    <string name="cd_select_indicator">Selecionado para exclusão</string>
+    <string name="confirm_batch_delete_title_one">Excluir 1 botão?</string>
+    <string name="confirm_batch_delete_title_many">Excluir %1$d botões?</string>
+    <string name="confirm_batch_delete_message_one">O botão selecionado e sua cópia offline de áudio serão removidos do app.</string>
+    <string name="confirm_batch_delete_message_many">Os %1$d botões selecionados e suas cópias offline de áudio serão removidos do app.</string>
+    <string name="pads_deleted_many">%1$d botões excluídos.</string>
 </resources>

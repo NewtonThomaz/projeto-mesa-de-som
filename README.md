@@ -2,7 +2,7 @@
 
 Aplicativo Android nativo desenvolvido em **Java** com interface gráfica **Material Design 3** (tema escuro de estúdio), projetado para tocar **vários áudios longos (mais de 1 minuto cada)** de forma rápida e **100% offline**, acompanhado de uma **landing page web** pronta para deploy na **Vercel**.
 
-## Principais Funcionalidades (`v1.2.0`)
+## Principais Funcionalidades (`v1.3.0`)
 
 - **Escolha da origem ao clicar em `+ Adicionar Som`:**
   - **Acervo do Aplicativo:** áudios pré-carregados offline organizados em categorias (*Toques de Corneta* e *Canções*), com busca instantânea sem diferenciar acentos e botão `▶` para ouvir prévia antes de adicionar à mesa.
@@ -10,6 +10,8 @@ Aplicativo Android nativo desenvolvido em **Java** com interface gráfica **Mate
 - **Organização na mesa de som:**
   - Categorias por botão (`Toques de Corneta`, `Canções`, `Meus Áudios` ou categoria personalizada).
   - Barra organizadora com **busca rápida sem acentos** e **chips de filtro por categoria** (o deck *Tocando Agora* continua ativo mesmo ao filtrar outra categoria).
+  - Diálogo `⋮` permite alterar/personalizar a categoria de qualquer botão.
+  - **Exclusão em lote (modo seleção):** pressione e segure qualquer botão (pad) para entrar no modo seleção, marque vários botões (ou use **Todos / Limpar** na barra superior) e exclua tudo de uma vez com confirmação, removendo também os arquivos offline internos.
 - **Armazenamento 100% offline:** cópia na pasta privada do app (`files/sounds/`) e banco local **SQLite (v3)** com migrações seguras (`ALTER TABLE`) sem apagar seus sons.
 - **Regras de reprodução:**
   - Clicar em **outro botão** enquanto um áudio está tocando ou pausado **corta imediatamente o anterior** e inicia o novo do zero (`00:00`).

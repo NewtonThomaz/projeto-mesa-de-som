@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import com.mesadesom.app.model.SoundPad;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 public class PadDatabaseHelper extends SQLiteOpenHelper {
@@ -104,6 +105,26 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
     public void deletePad(long id) {
         SQLiteDatabase db = getWritableDatabase();
         db.delete(TABLE_PADS, COL_ID + " = ?", new String[]{String.valueOf(id)});
+    }
+
+    public int deletePads(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        int deletedCount = 0;
+        db.beginTransaction();
+        try {
+            for (Long id : ids) {
+                if (id != null) {
+                    deletedCount += db.delete(TABLE_PADS, COL_ID + " = ?", new String[]{String.valueOf(id)});
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return deletedCount;
     }
 
     private SoundPad readPadFromCursor(Cursor cursor) {

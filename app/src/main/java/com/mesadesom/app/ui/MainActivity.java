@@ -20,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -52,15 +53,19 @@ import com.mesadesom.app.data.AcervoManager;
 import com.mesadesom.app.data.AudioStorageManager;
 import com.mesadesom.app.data.PadDatabaseHelper;
 import com.mesadesom.app.model.SoundPad;
+import com.mesadesom.app.util.PadSelectionHelper;
 import com.mesadesom.app.util.TextSearchNormalizer;
 import com.mesadesom.app.util.TimeFormatter;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -69,6 +74,11 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private static final String FILTER_ALL = "__ALL__";
 
     private MaterialToolbar toolbar;
+    private LinearLayout selectionBar;
+    private ImageButton btnExitSelection;
+    private TextView textSelectionCount;
+    private MaterialButton btnSelectAll;
+    private MaterialButton btnDeleteSelected;
     private LinearLayout organizerBar;
     private EditText editMainSearch;
     private ImageButton btnClearMainSearch;
@@ -98,6 +108,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     private final List<SoundPad> currentPads = new ArrayList<>();
+    private final List<SoundPad> visiblePads = new ArrayList<>();
+    private final Set<Long> selectedPadIds = new LinkedHashSet<>();
     private final ArrayDeque<Long> pendingTrimPadIds = new ArrayDeque<>();
     private String selectedCategory = FILTER_ALL;
     private String currentSearchQuery = "";
@@ -106,6 +118,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private SoundPad padPendingReplacement = null;
     private AlertDialog currentEditDialog = null;
     private BottomSheetDialog sourceSheetDialog = null;
+    private OnBackPressedCallback selectionBackCallback;
+    private boolean isSelectionMode = false;
     private boolean userSeekingDeck = false;
     private boolean isImporting = false;
     private boolean rebuildingChips = false;
@@ -163,6 +177,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         bindViews();
         applyEdgeToEdgeInsets();
         setupToolbar();
+        setupSelectionMode();
         setupOrganizerBar();
         setupRecyclerView();
         setupDeckControls();
@@ -201,6 +216,11 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
     private void bindViews() {
         toolbar = findViewById(R.id.toolbar);
+        selectionBar = findViewById(R.id.selectionBar);
+        btnExitSelection = findViewById(R.id.btnExitSelection);
+        textSelectionCount = findViewById(R.id.textSelectionCount);
+        btnSelectAll = findViewById(R.id.btnSelectAll);
+        btnDeleteSelected = findViewById(R.id.btnDeleteSelected);
         organizerBar = findViewById(R.id.organizerBar);
         editMainSearch = findViewById(R.id.editMainSearch);
         btnClearMainSearch = findViewById(R.id.btnClearMainSearch);
@@ -239,6 +259,96 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             }
             return false;
         });
+    }
+
+    private void setupSelectionMode() {
+        selectionBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                exitSelectionMode();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
+
+        btnExitSelection.setOnClickListener(v -> exitSelectionMode());
+
+        btnSelectAll.setOnClickListener(v -> {
+            List<Long> visibleIds = collectVisiblePadIds();
+            PadSelectionHelper.toggleSelectAllVisible(selectedPadIds, visibleIds);
+            syncSelectionUI();
+        });
+
+        btnDeleteSelected.setOnClickListener(v -> {
+            if (!selectedPadIds.isEmpty()) {
+                confirmBatchDeleteDialog();
+            }
+        });
+    }
+
+    private List<Long> collectVisiblePadIds() {
+        List<Long> ids = new ArrayList<>(visiblePads.size());
+        for (SoundPad pad : visiblePads) {
+            ids.add(pad.getId());
+        }
+        return ids;
+    }
+
+    private void enterSelectionMode(long initialPadId) {
+        isSelectionMode = true;
+        selectedPadIds.clear();
+        selectedPadIds.add(initialPadId);
+        syncSelectionUI();
+    }
+
+    private void exitSelectionMode() {
+        if (!isSelectionMode && selectedPadIds.isEmpty()) {
+            return;
+        }
+        isSelectionMode = false;
+        selectedPadIds.clear();
+        syncSelectionUI();
+    }
+
+    private void togglePadSelection(long padId) {
+        PadSelectionHelper.toggle(selectedPadIds, padId);
+        if (selectedPadIds.isEmpty()) {
+            exitSelectionMode();
+        } else {
+            syncSelectionUI();
+        }
+    }
+
+    private void syncSelectionUI() {
+        if (selectionBackCallback != null) {
+            selectionBackCallback.setEnabled(isSelectionMode);
+        }
+
+        if (isSelectionMode) {
+            toolbar.setVisibility(View.GONE);
+            selectionBar.setVisibility(View.VISIBLE);
+            fabAddSound.setVisibility(View.GONE);
+
+            int count = selectedPadIds.size();
+            if (count == 0) {
+                textSelectionCount.setText(R.string.selection_count_zero);
+            } else if (count == 1) {
+                textSelectionCount.setText(getString(R.string.selection_count_one, count));
+            } else {
+                textSelectionCount.setText(getString(R.string.selection_count_many, count));
+            }
+
+            List<Long> visibleIds = collectVisiblePadIds();
+            boolean allVisibleSelected = PadSelectionHelper.areAllSelected(selectedPadIds, visibleIds);
+            btnSelectAll.setText(allVisibleSelected ? R.string.btn_clear_selection : R.string.btn_select_all);
+            btnSelectAll.setEnabled(!visibleIds.isEmpty());
+            btnDeleteSelected.setEnabled(count > 0);
+        } else {
+            selectionBar.setVisibility(View.GONE);
+            toolbar.setVisibility(View.VISIBLE);
+            fabAddSound.setVisibility(View.VISIBLE);
+        }
+
+        adapter.setSelectionState(isSelectionMode, selectedPadIds);
     }
 
     private void setupOrganizerBar() {
@@ -431,6 +541,10 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private void applyMainFilter() {
         int totalCount = currentPads.size();
         if (totalCount == 0) {
+            visiblePads.clear();
+            if (isSelectionMode) {
+                exitSelectionMode();
+            }
             organizerBar.setVisibility(View.GONE);
             emptyStateView.setVisibility(View.VISIBLE);
             textNoFilterResults.setVisibility(View.GONE);
@@ -457,7 +571,12 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             }
         }
 
+        visiblePads.clear();
+        visiblePads.addAll(filtered);
         adapter.setPads(filtered);
+        if (isSelectionMode) {
+            syncSelectionUI();
+        }
         if (filtered.isEmpty()) {
             recyclerPads.setVisibility(View.GONE);
             textNoFilterResults.setVisibility(View.VISIBLE);
@@ -601,16 +720,37 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
     @Override
     public void onPadClick(SoundPad pad) {
+        if (isSelectionMode) {
+            togglePadSelection(pad.getId());
+            return;
+        }
         playerManager.onPadClicked(pad);
     }
 
     @Override
+    public void onPadLongClick(SoundPad pad) {
+        if (!isSelectionMode) {
+            enterSelectionMode(pad.getId());
+        } else {
+            togglePadSelection(pad.getId());
+        }
+    }
+
+    @Override
     public void onPadTrimClick(SoundPad pad) {
+        if (isSelectionMode) {
+            togglePadSelection(pad.getId());
+            return;
+        }
         openTrimmer(pad);
     }
 
     @Override
     public void onPadOptionsClick(SoundPad pad) {
+        if (isSelectionMode) {
+            togglePadSelection(pad.getId());
+            return;
+        }
         showEditPadDialog(pad);
     }
 
@@ -897,6 +1037,65 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
             }
             view.setBackground(bg);
         }
+    }
+
+    private void confirmBatchDeleteDialog() {
+        int count = selectedPadIds.size();
+        if (count <= 0) {
+            return;
+        }
+        String title = (count == 1)
+                ? getString(R.string.confirm_batch_delete_title_one)
+                : getString(R.string.confirm_batch_delete_title_many, count);
+        String message = (count == 1)
+                ? getString(R.string.confirm_batch_delete_message_one)
+                : getString(R.string.confirm_batch_delete_message_many, count);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_delete_short, (d, which) -> deleteSelectedPads())
+                .show();
+    }
+
+    private void deleteSelectedPads() {
+        if (selectedPadIds.isEmpty()) {
+            return;
+        }
+        final Set<Long> idsToDelete = new HashSet<>(selectedPadIds);
+        if (idsToDelete.contains(playerManager.getActivePadId())) {
+            playerManager.stop();
+        }
+
+        final List<String> pathsToDelete = new ArrayList<>();
+        for (SoundPad pad : currentPads) {
+            if (idsToDelete.contains(pad.getId()) && pad.getFilePath() != null) {
+                pathsToDelete.add(pad.getFilePath());
+            }
+        }
+
+        exitSelectionMode();
+
+        ioExecutor.execute(() -> {
+            int deletedCount = dbHelper.deletePads(idsToDelete);
+            for (String path : pathsToDelete) {
+                storageManager.deleteLocalFile(path);
+            }
+            List<SoundPad> updated = dbHelper.getAllPads();
+            final int finalCount = (deletedCount > 0) ? deletedCount : idsToDelete.size();
+            runOnUiThread(() -> {
+                currentPads.clear();
+                currentPads.addAll(updated);
+                rebuildCategoryChips();
+                applyMainFilter();
+                if (finalCount == 1) {
+                    Toast.makeText(this, R.string.pad_deleted, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, getString(R.string.pads_deleted_many, finalCount), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void confirmDeletePad(SoundPad pad) {

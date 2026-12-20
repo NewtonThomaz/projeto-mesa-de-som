@@ -4,6 +4,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.Drawable;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +25,9 @@ import com.mesadesom.app.model.SoundPad;
 import com.mesadesom.app.util.TimeFormatter;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadViewHolder> {
     public static final String PAYLOAD_PROGRESS = "payload_progress";
@@ -32,14 +35,18 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
     public interface OnPadInteractionListener {
         void onPadClick(SoundPad pad);
 
+        void onPadLongClick(SoundPad pad);
+
         void onPadTrimClick(SoundPad pad);
 
         void onPadOptionsClick(SoundPad pad);
     }
 
     private final List<SoundPad> pads = new ArrayList<>();
+    private final Set<Long> selectedIds = new HashSet<>();
     private final OnPadInteractionListener listener;
 
+    private boolean selectionMode = false;
     private long activePadId = -1L;
     private PlaybackState playbackState = PlaybackState.IDLE;
     private int activePositionMs = 0;
@@ -59,6 +66,15 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
         pads.clear();
         if (newPads != null) {
             pads.addAll(newPads);
+        }
+        notifyDataSetChanged();
+    }
+
+    public void setSelectionState(boolean selectionMode, Set<Long> selectedIds) {
+        this.selectionMode = selectionMode;
+        this.selectedIds.clear();
+        if (selectedIds != null) {
+            this.selectedIds.addAll(selectedIds);
         }
         notifyDataSetChanged();
     }
@@ -125,7 +141,9 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
     public void onBindViewHolder(@NonNull PadViewHolder holder, int position) {
         SoundPad pad = pads.get(position);
         boolean isActive = (pad.getId() == activePadId) && (playbackState != PlaybackState.IDLE);
-        holder.bindFull(pad, isActive, isActive ? playbackState : PlaybackState.IDLE, activePositionMs, activeDurationMs, listener);
+        boolean isSelected = selectionMode && selectedIds.contains(pad.getId());
+        holder.bindFull(pad, isActive, isActive ? playbackState : PlaybackState.IDLE,
+                activePositionMs, activeDurationMs, selectionMode, isSelected, listener);
     }
 
     @Override
@@ -149,6 +167,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
         private final View viewColorStrip;
         private final TextView textPadStatus;
         private final ImageView iconPadLoop;
+        private final ImageView iconPadSelection;
         private final ImageButton btnPadTrim;
         private final ImageButton btnPadOptions;
         private final TextView textPadTitle;
@@ -162,6 +181,7 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
             viewColorStrip = itemView.findViewById(R.id.viewColorStrip);
             textPadStatus = itemView.findViewById(R.id.textPadStatus);
             iconPadLoop = itemView.findViewById(R.id.iconPadLoop);
+            iconPadSelection = itemView.findViewById(R.id.iconPadSelection);
             btnPadTrim = itemView.findViewById(R.id.btnPadTrim);
             btnPadOptions = itemView.findViewById(R.id.btnPadOptions);
             textPadTitle = itemView.findViewById(R.id.textPadTitle);
@@ -171,12 +191,14 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
         }
 
         void bindFull(SoundPad pad, boolean isActive, PlaybackState state,
-                      int positionMs, int durationMs, OnPadInteractionListener listener) {
+                      int positionMs, int durationMs, boolean selectionMode,
+                      boolean isSelected, OnPadInteractionListener listener) {
             int padColor = pad.getColorHex();
             int baseSurface = ContextCompat.getColor(itemView.getContext(), R.color.bg_surface);
             int subtleStroke = ContextCompat.getColor(itemView.getContext(), R.color.stroke_subtle);
             int secondaryText = ContextCompat.getColor(itemView.getContext(), R.color.text_secondary);
             int amberColor = ContextCompat.getColor(itemView.getContext(), R.color.accent_amber);
+            int dangerColor = ContextCompat.getColor(itemView.getContext(), R.color.accent_danger);
 
             viewColorStrip.setBackgroundColor(padColor);
             textPadTitle.setText(pad.getTitle());
@@ -186,44 +208,86 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
 
             int densityPx = Math.round(itemView.getResources().getDisplayMetrics().density);
 
-            if (isActive && state == PlaybackState.PLAYING) {
-                int tintedBg = ColorUtils.blendARGB(baseSurface, padColor, 0.22f);
-                cardPad.setCardBackgroundColor(tintedBg);
-                cardPad.setStrokeColor(padColor);
-                cardPad.setStrokeWidth(3 * densityPx);
+            if (selectionMode) {
+                btnPadTrim.setVisibility(View.GONE);
+                btnPadOptions.setVisibility(View.GONE);
+                iconPadSelection.setVisibility(View.VISIBLE);
 
-                textPadStatus.setText(R.string.status_playing);
-                textPadStatus.setTextColor(padColor);
-                textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(padColor, 48)));
+                if (isSelected) {
+                    cardPad.setAlpha(1.0f);
+                    int tintedBg = ColorUtils.blendARGB(baseSurface, dangerColor, 0.18f);
+                    cardPad.setCardBackgroundColor(tintedBg);
+                    cardPad.setStrokeColor(dangerColor);
+                    cardPad.setStrokeWidth(3 * densityPx);
 
-                iconPadState.setImageResource(R.drawable.ic_pause);
-                iconPadState.setImageTintList(ColorStateList.valueOf(padColor));
-                setProgressBarColor(padColor);
-            } else if (isActive && state == PlaybackState.PAUSED) {
-                int tintedBg = ColorUtils.blendARGB(baseSurface, amberColor, 0.14f);
-                cardPad.setCardBackgroundColor(tintedBg);
-                cardPad.setStrokeColor(amberColor);
-                cardPad.setStrokeWidth(3 * densityPx);
+                    textPadStatus.setText(R.string.status_selected);
+                    textPadStatus.setTextColor(dangerColor);
+                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(dangerColor, 48)));
 
-                textPadStatus.setText(R.string.status_paused);
-                textPadStatus.setTextColor(amberColor);
-                textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(amberColor, 48)));
+                    iconPadSelection.setImageResource(R.drawable.ic_check_circle);
+                    iconPadSelection.setImageTintList(ColorStateList.valueOf(dangerColor));
+                } else {
+                    cardPad.setAlpha(0.78f);
+                    cardPad.setCardBackgroundColor(baseSurface);
+                    cardPad.setStrokeColor(subtleStroke);
+                    cardPad.setStrokeWidth(Math.max(1, densityPx));
 
-                iconPadState.setImageResource(R.drawable.ic_play);
-                iconPadState.setImageTintList(ColorStateList.valueOf(amberColor));
-                setProgressBarColor(amberColor);
-            } else {
-                cardPad.setCardBackgroundColor(baseSurface);
-                cardPad.setStrokeColor(ColorUtils.blendARGB(subtleStroke, padColor, 0.35f));
-                cardPad.setStrokeWidth(Math.max(1, densityPx));
+                    textPadStatus.setText(R.string.status_ready);
+                    textPadStatus.setTextColor(secondaryText);
+                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#334155")));
 
-                textPadStatus.setText(R.string.status_ready);
-                textPadStatus.setTextColor(secondaryText);
-                textPadStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#334155")));
+                    iconPadSelection.setImageResource(R.drawable.ic_circle_outline);
+                    iconPadSelection.setImageTintList(ColorStateList.valueOf(secondaryText));
+                }
 
-                iconPadState.setImageResource(R.drawable.ic_play);
+                iconPadState.setImageResource(isActive && state == PlaybackState.PLAYING ? R.drawable.ic_pause : R.drawable.ic_play);
                 iconPadState.setImageTintList(ColorStateList.valueOf(secondaryText));
-                setProgressBarColor(padColor);
+                setProgressBarColor(isSelected ? dangerColor : padColor);
+            } else {
+                cardPad.setAlpha(1.0f);
+                iconPadSelection.setVisibility(View.GONE);
+                btnPadTrim.setVisibility(View.VISIBLE);
+                btnPadOptions.setVisibility(View.VISIBLE);
+
+                if (isActive && state == PlaybackState.PLAYING) {
+                    int tintedBg = ColorUtils.blendARGB(baseSurface, padColor, 0.22f);
+                    cardPad.setCardBackgroundColor(tintedBg);
+                    cardPad.setStrokeColor(padColor);
+                    cardPad.setStrokeWidth(3 * densityPx);
+
+                    textPadStatus.setText(R.string.status_playing);
+                    textPadStatus.setTextColor(padColor);
+                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(padColor, 48)));
+
+                    iconPadState.setImageResource(R.drawable.ic_pause);
+                    iconPadState.setImageTintList(ColorStateList.valueOf(padColor));
+                    setProgressBarColor(padColor);
+                } else if (isActive && state == PlaybackState.PAUSED) {
+                    int tintedBg = ColorUtils.blendARGB(baseSurface, amberColor, 0.14f);
+                    cardPad.setCardBackgroundColor(tintedBg);
+                    cardPad.setStrokeColor(amberColor);
+                    cardPad.setStrokeWidth(3 * densityPx);
+
+                    textPadStatus.setText(R.string.status_paused);
+                    textPadStatus.setTextColor(amberColor);
+                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(amberColor, 48)));
+
+                    iconPadState.setImageResource(R.drawable.ic_play);
+                    iconPadState.setImageTintList(ColorStateList.valueOf(amberColor));
+                    setProgressBarColor(amberColor);
+                } else {
+                    cardPad.setCardBackgroundColor(baseSurface);
+                    cardPad.setStrokeColor(ColorUtils.blendARGB(subtleStroke, padColor, 0.35f));
+                    cardPad.setStrokeWidth(Math.max(1, densityPx));
+
+                    textPadStatus.setText(R.string.status_ready);
+                    textPadStatus.setTextColor(secondaryText);
+                    textPadStatus.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#334155")));
+
+                    iconPadState.setImageResource(R.drawable.ic_play);
+                    iconPadState.setImageTintList(ColorStateList.valueOf(secondaryText));
+                    setProgressBarColor(padColor);
+                }
             }
 
             bindProgressOnly(pad, isActive, positionMs, durationMs);
@@ -234,8 +298,9 @@ public class SoundPadAdapter extends RecyclerView.Adapter<SoundPadAdapter.PadVie
                 }
             });
             cardPad.setOnLongClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 if (listener != null) {
-                    listener.onPadOptionsClick(pad);
+                    listener.onPadLongClick(pad);
                     return true;
                 }
                 return false;
