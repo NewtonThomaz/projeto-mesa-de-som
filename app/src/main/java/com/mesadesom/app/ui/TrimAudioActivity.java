@@ -34,6 +34,8 @@ import java.util.concurrent.Executors;
 
 public class TrimAudioActivity extends AppCompatActivity {
     public static final String EXTRA_PAD_ID = "extra_pad_id";
+    public static final String EXTRA_QUEUE_INDEX = "extra_queue_index";
+    public static final String EXTRA_QUEUE_TOTAL = "extra_queue_total";
     private static final long PLAYHEAD_TICK_MS = 33L;
     private static final long END_PREVIEW_LEAD_MS = 3_000L;
 
@@ -105,7 +107,13 @@ public class TrimAudioActivity extends AppCompatActivity {
             return;
         }
 
-        textTrimTitle.setText(pad.getTitle());
+        int queueIndex = getIntent().getIntExtra(EXTRA_QUEUE_INDEX, 0);
+        int queueTotal = getIntent().getIntExtra(EXTRA_QUEUE_TOTAL, 0);
+        if (queueTotal > 1 && queueIndex > 0) {
+            textTrimTitle.setText("(" + queueIndex + "/" + queueTotal + ") " + pad.getTitle());
+        } else {
+            textTrimTitle.setText(pad.getTitle());
+        }
         totalDurationMs = Math.max(SoundPad.MIN_TRIM_SEGMENT_MS, pad.getDurationMs());
         trimStartMs = pad.getEffectiveStartMs();
         trimEndMs = (pad.getDurationMs() > 0L) ? pad.getEffectiveEndMs() : totalDurationMs;

@@ -5,6 +5,8 @@
     <color name="bg_surface_elevated">#253349</color>
     <color name="bg_deck">#111C30</color>
     <color name="accent_emerald">#10B981</color>
+    <color name="accent_emerald_light">#34D399</color>
+    <color name="accent_blue">#3B82F6</color>
     <color name="accent_amber">#F59E0B</color>
     <color name="accent_danger">#EF4444</color>
     <color name="text_primary">#F8FAFC</color>
@@ -12,7 +14,7 @@
     <color name="text_muted">#64748B</color>
     <color name="stroke_subtle">#334155</color>
     <color name="launcher_bg">#0F172A</color>
-    <color name="trim_bg">#0D0B10</color>
-    <color name="trim_purple">#A020B8</color>
-    <color name="trim_purple_light">#C255E8</color>
+    <color name="trim_bg">#0F172A</color>
+    <color name="trim_accent">#10B981</color>
+    <color name="trim_accent_light">#34D399</color>
 </resources>

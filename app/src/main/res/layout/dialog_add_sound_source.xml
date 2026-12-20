@@ -122,11 +122,11 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="@drawable/bg_status_badge"
-                android:backgroundTint="#22A020B8"
+                android:backgroundTint="#223B82F6"
                 android:contentDescription="@null"
                 android:padding="12dp"
                 android:src="@drawable/ic_folder_open"
-                app:tint="@color/trim_purple_light" />
+                app:tint="@color/accent_blue" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -158,6 +158,69 @@
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chevron_right"
                 app:tint="@color/text_secondary" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Opção 3: Importar em Lote (Várias Pastas) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardSourceBatchFiles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:cardBackgroundColor="@color/bg_surface"
+        app:cardCornerRadius="16dp"
+        app:strokeColor="@color/stroke_subtle"
+        app:strokeWidth="1.5dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_status_badge"
+                android:backgroundTint="#22F59E0B"
+                android:contentDescription="@null"
+                android:padding="12dp"
+                android:src="@drawable/ic_add_audio"
+                app:tint="@color/accent_amber" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/source_batch_files_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/source_batch_files_desc"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/accent_amber" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

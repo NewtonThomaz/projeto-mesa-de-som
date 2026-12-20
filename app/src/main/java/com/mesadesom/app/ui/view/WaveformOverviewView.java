@@ -58,36 +58,36 @@ public class WaveformOverviewView extends View {
     private void init(Context context) {
         density = context.getResources().getDisplayMetrics().density;
 
-        bgPaint.setColor(Color.parseColor("#4F4F54"));
+        bgPaint.setColor(Color.parseColor("#253349"));
         bgPaint.setStyle(Paint.Style.FILL);
 
-        unselectedBgPaint.setColor(Color.parseColor("#2B2B30"));
+        unselectedBgPaint.setColor(Color.parseColor("#111C30"));
         unselectedBgPaint.setStyle(Paint.Style.FILL);
 
-        borderPaint.setColor(Color.parseColor("#F1F5F9"));
+        borderPaint.setColor(Color.parseColor("#475569"));
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(1.5f * density);
 
-        waveSelectedPaint.setColor(Color.parseColor("#C255E8"));
+        waveSelectedPaint.setColor(Color.parseColor("#10B981"));
         waveSelectedPaint.setStyle(Paint.Style.FILL);
 
-        waveUnselectedPaint.setColor(Color.parseColor("#6A377D"));
+        waveUnselectedPaint.setColor(Color.parseColor("#1B433F"));
         waveUnselectedPaint.setStyle(Paint.Style.FILL);
 
-        centerLinePaint.setColor(Color.parseColor("#D67EF5"));
+        centerLinePaint.setColor(Color.parseColor("#34D399"));
         centerLinePaint.setStrokeWidth(1.0f * density);
 
-        viewportPaint.setColor(Color.parseColor("#22FFFFFF"));
+        viewportPaint.setColor(Color.parseColor("#22F8FAFC"));
         viewportPaint.setStyle(Paint.Style.FILL);
 
-        viewportBorderPaint.setColor(Color.parseColor("#AAFFFFFF"));
+        viewportBorderPaint.setColor(Color.parseColor("#99CBD5E1"));
         viewportBorderPaint.setStyle(Paint.Style.STROKE);
         viewportBorderPaint.setStrokeWidth(1.0f * density);
 
-        trimLinePaint.setColor(Color.WHITE);
+        trimLinePaint.setColor(Color.parseColor("#F8FAFC"));
         trimLinePaint.setStrokeWidth(1.5f * density);
 
-        playheadPaint.setColor(Color.parseColor("#FFE580"));
+        playheadPaint.setColor(Color.parseColor("#F59E0B"));
         playheadPaint.setStrokeWidth(1.5f * density);
     }
 

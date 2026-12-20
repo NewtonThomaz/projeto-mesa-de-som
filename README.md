@@ -2,7 +2,7 @@
 
 Aplicativo Android nativo desenvolvido em **Java** com interface gráfica **Material Design 3** (tema escuro de estúdio), projetado para tocar **vários áudios longos (mais de 1 minuto cada)** de forma rápida e **100% offline**, acompanhado de uma **landing page web** pronta para deploy na **Vercel**.
 
-## Principais Funcionalidades (`v1.3.0`)
+## Principais Funcionalidades (`v1.4.0`)
 
 - **Escolha da origem ao clicar em `+ Adicionar Som`:**
   - **Acervo do Aplicativo:** áudios pré-carregados offline organizados em categorias (*Toques de Corneta* e *Canções*), com busca instantânea sem diferenciar acentos e botão `▶` para ouvir prévia antes de adicionar à mesa.
@@ -12,6 +12,7 @@ Aplicativo Android nativo desenvolvido em **Java** com interface gráfica **Mate
   - Barra organizadora com **busca rápida sem acentos** e **chips de filtro por categoria** (o deck *Tocando Agora* continua ativo mesmo ao filtrar outra categoria).
   - Diálogo `⋮` permite alterar/personalizar a categoria de qualquer botão.
   - **Exclusão em lote (modo seleção):** pressione e segure qualquer botão (pad) para entrar no modo seleção, marque vários botões (ou use **Todos / Limpar** na barra superior) e exclua tudo de uma vez com confirmação, removendo também os arquivos offline internos.
+  - **Adição em lote (Acervo e Gerenciador de Arquivos):** no **Acervo**, toque em **Selecionar** (ou pressione e segure um item) para marcar vários sons de uma vez e usar **Todos / Limpar**; pelo **Gerenciador de Arquivos**, escolha **2+ arquivos** ou **Importar em Lote (Várias Pastas)** para juntar áudios de pastas diferentes, definir a categoria do lote e salvar tudo junto (com escolha entre ir direto para a mesa ou definir início/fim de um por um).
 - **Armazenamento 100% offline:** cópia na pasta privada do app (`files/sounds/`) e banco local **SQLite (v3)** com migrações seguras (`ALTER TABLE`) sem apagar seus sons.
 - **Regras de reprodução:**
   - Clicar em **outro botão** enquanto um áudio está tocando ou pausado **corta imediatamente o anterior** e inicia o novo do zero (`00:00`).

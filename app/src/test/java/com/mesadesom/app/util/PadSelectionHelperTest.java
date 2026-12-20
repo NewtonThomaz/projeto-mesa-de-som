@@ -52,4 +52,19 @@ public class PadSelectionHelperTest {
         PadSelectionHelper.toggleSelectAllVisible(selected, Collections.emptyList());
         assertEquals(1, selected.size());
     }
+
+    @Test
+    public void worksWithStringIdsForAcervoBatchSelection() {
+        Set<String> selected = new LinkedHashSet<>();
+        List<String> cornetas = Arrays.asList("corneta_001", "corneta_002", "corneta_003");
+
+        assertTrue(PadSelectionHelper.toggle(selected, "cancao_001"));
+        PadSelectionHelper.toggleSelectAllVisible(selected, cornetas);
+        assertTrue(PadSelectionHelper.areAllSelected(selected, cornetas));
+        assertEquals(4, selected.size());
+
+        PadSelectionHelper.toggleSelectAllVisible(selected, cornetas);
+        assertEquals(1, selected.size());
+        assertTrue(selected.contains("cancao_001"));
+    }
 }

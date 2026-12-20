@@ -124,50 +124,50 @@ public class WaveformTrimmerView extends View {
         handleTouchRadiusPx = 30f * density;
         touchSlopPx = ViewConfiguration.get(context).getScaledTouchSlop();
 
-        outerBgPaint.setColor(Color.parseColor("#0D0B10"));
+        outerBgPaint.setColor(Color.parseColor("#0F172A"));
         outerBgPaint.setStyle(Paint.Style.FILL);
 
-        gridBgPaint.setColor(Color.parseColor("#131317"));
+        gridBgPaint.setColor(Color.parseColor("#111C30"));
         gridBgPaint.setStyle(Paint.Style.FILL);
 
-        selectedBgPaint.setColor(Color.parseColor("#4D4D52"));
+        selectedBgPaint.setColor(Color.parseColor("#1E293B"));
         selectedBgPaint.setStyle(Paint.Style.FILL);
 
-        gridLineDarkPaint.setColor(Color.parseColor("#26262C"));
+        gridLineDarkPaint.setColor(Color.parseColor("#1E293B"));
         gridLineDarkPaint.setStrokeWidth(1.0f * density);
 
-        gridLineLightPaint.setColor(Color.parseColor("#63636A"));
+        gridLineLightPaint.setColor(Color.parseColor("#334155"));
         gridLineLightPaint.setStrokeWidth(1.0f * density);
 
-        waveSelectedPaint.setColor(Color.parseColor("#A827CA"));
+        waveSelectedPaint.setColor(Color.parseColor("#10B981"));
         waveSelectedPaint.setStyle(Paint.Style.FILL);
 
-        waveUnselectedPaint.setColor(Color.parseColor("#3F1A4E"));
+        waveUnselectedPaint.setColor(Color.parseColor("#173A37"));
         waveUnselectedPaint.setStyle(Paint.Style.FILL);
 
-        centerLinePaint.setColor(Color.parseColor("#C24BE2"));
+        centerLinePaint.setColor(Color.parseColor("#34D399"));
         centerLinePaint.setStrokeWidth(1.0f * density);
 
-        markerLinePaint.setColor(Color.WHITE);
+        markerLinePaint.setColor(Color.parseColor("#F8FAFC"));
         markerLinePaint.setStrokeWidth(2.4f * density);
 
-        handleFillPaint.setColor(Color.WHITE);
+        handleFillPaint.setColor(Color.parseColor("#F8FAFC"));
         handleFillPaint.setStyle(Paint.Style.FILL);
 
-        handleChevronPaint.setColor(Color.parseColor("#18181B"));
+        handleChevronPaint.setColor(Color.parseColor("#0F172A"));
         handleChevronPaint.setStyle(Paint.Style.STROKE);
         handleChevronPaint.setStrokeWidth(2.2f * density);
         handleChevronPaint.setStrokeCap(Paint.Cap.ROUND);
         handleChevronPaint.setStrokeJoin(Paint.Join.ROUND);
 
-        rulerTickPaint.setColor(Color.parseColor("#D4D4D8"));
+        rulerTickPaint.setColor(Color.parseColor("#94A3B8"));
         rulerTickPaint.setStrokeWidth(1.2f * density);
 
         rulerTextPaint.setColor(Color.parseColor("#F8FAFC"));
         rulerTextPaint.setTextSize(11.5f * density);
         rulerTextPaint.setTextAlign(Paint.Align.CENTER);
 
-        playheadPaint.setColor(Color.parseColor("#FFE580"));
+        playheadPaint.setColor(Color.parseColor("#F59E0B"));
         playheadPaint.setStrokeWidth(2.0f * density);
 
         scaleDetector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {

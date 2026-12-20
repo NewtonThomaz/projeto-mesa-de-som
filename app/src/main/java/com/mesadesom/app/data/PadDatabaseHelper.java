@@ -96,6 +96,31 @@ public class PadDatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_PADS, null, values);
     }
 
+    public List<Long> insertPads(List<SoundPad> pads) {
+        List<Long> insertedIds = new ArrayList<>();
+        if (pads == null || pads.isEmpty()) {
+            return insertedIds;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (SoundPad pad : pads) {
+                if (pad == null) {
+                    continue;
+                }
+                long id = db.insert(TABLE_PADS, null, toContentValues(pad));
+                if (id > 0L) {
+                    pad.setId(id);
+                    insertedIds.add(id);
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return insertedIds;
+    }
+
     public int updatePad(SoundPad pad) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = toContentValues(pad);

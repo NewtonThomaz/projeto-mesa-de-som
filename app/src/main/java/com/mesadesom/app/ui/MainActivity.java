@@ -1,5 +1,6 @@
 package com.mesadesom.app.ui;
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -111,6 +112,8 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
     private final List<SoundPad> visiblePads = new ArrayList<>();
     private final Set<Long> selectedPadIds = new LinkedHashSet<>();
     private final ArrayDeque<Long> pendingTrimPadIds = new ArrayDeque<>();
+    private int trimQueueTotal = 0;
+    private int trimQueueCompleted = 0;
     private String selectedCategory = FILTER_ALL;
     private String currentSearchQuery = "";
     private int bundledAcervoCount = 0;
@@ -126,8 +129,22 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
 
     private final ActivityResultLauncher<String[]> importMultipleAudiosLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
-                if (uris != null && !uris.isEmpty()) {
+                if (uris == null || uris.isEmpty()) {
+                    return;
+                }
+                if (uris.size() == 1) {
                     importAudioUris(uris);
+                } else {
+                    openBatchFileImportWithUris(uris);
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> batchFileImportLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    long[] addedIds = result.getData().getLongArrayExtra(BatchFileImportActivity.EXTRA_ADDED_PAD_IDS);
+                    loadPadsFromDatabase();
+                    handleBatchAddedPadIds(addedIds);
                 }
             });
 
@@ -154,12 +171,15 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
                         openMultiAudioPicker();
                         return;
                     }
-                    long addedPadId = data.getLongExtra(AcervoActivity.EXTRA_ADDED_PAD_ID, -1L);
-                    loadPadsFromDatabase();
-                    if (addedPadId > 0L) {
-                        pendingTrimPadIds.clear();
-                        openTrimmerById(addedPadId);
+                    long[] addedIds = data.getLongArrayExtra(AcervoActivity.EXTRA_ADDED_PAD_IDS);
+                    if (addedIds == null || addedIds.length == 0) {
+                        long singleId = data.getLongExtra(AcervoActivity.EXTRA_ADDED_PAD_ID, -1L);
+                        if (singleId > 0L) {
+                            addedIds = new long[]{singleId};
+                        }
                     }
+                    loadPadsFromDatabase();
+                    handleBatchAddedPadIds(addedIds);
                 }
             });
 
@@ -415,6 +435,7 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         MaterialCardView cardAcervo = sheetView.findViewById(R.id.cardSourceAcervo);
         TextView textAcervoDesc = sheetView.findViewById(R.id.textSourceAcervoDesc);
         MaterialCardView cardFiles = sheetView.findViewById(R.id.cardSourceFiles);
+        MaterialCardView cardBatchFiles = sheetView.findViewById(R.id.cardSourceBatchFiles);
 
         if (bundledAcervoCount > 0) {
             textAcervoDesc.setText(getString(R.string.source_acervo_desc_count, bundledAcervoCount));
@@ -434,6 +455,14 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         cardFiles.setOnClickListener(v -> {
             sheet.dismiss();
             openMultiAudioPicker();
+        });
+
+        cardBatchFiles.setOnClickListener(v -> {
+            sheet.dismiss();
+            playerManager.stop();
+            Intent intent = new Intent(this, BatchFileImportActivity.class);
+            intent.putExtra(BatchFileImportActivity.EXTRA_AUTO_OPEN_PICKER, true);
+            batchFileImportLauncher.launch(intent);
         });
 
         sourceSheetDialog = sheet;
@@ -754,25 +783,78 @@ public class MainActivity extends AppCompatActivity implements SoundPadAdapter.O
         showEditPadDialog(pad);
     }
 
+    private void openBatchFileImportWithUris(List<Uri> uris) {
+        playerManager.stop();
+        Intent intent = new Intent(this, BatchFileImportActivity.class);
+        ClipData clipData = ClipData.newUri(getContentResolver(), "audios", uris.get(0));
+        for (int i = 1; i < uris.size(); i++) {
+            clipData.addItem(new ClipData.Item(uris.get(i)));
+        }
+        intent.setClipData(clipData);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        batchFileImportLauncher.launch(intent);
+    }
+
+    private void handleBatchAddedPadIds(long[] addedIds) {
+        if (addedIds == null || addedIds.length == 0) {
+            return;
+        }
+        if (addedIds.length == 1) {
+            pendingTrimPadIds.clear();
+            trimQueueTotal = 0;
+            trimQueueCompleted = 0;
+            openTrimmerById(addedIds[0]);
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.batch_added_dialog_title, addedIds.length))
+                .setMessage(R.string.batch_added_dialog_message)
+                .setNegativeButton(R.string.batch_added_trim_queue, (d, which) -> {
+                    pendingTrimPadIds.clear();
+                    for (long id : addedIds) {
+                        pendingTrimPadIds.add(id);
+                    }
+                    trimQueueTotal = addedIds.length;
+                    trimQueueCompleted = 0;
+                    openNextPendingTrimmer();
+                })
+                .setPositiveButton(R.string.batch_added_go_to_board, null)
+                .show();
+    }
+
     private void openTrimmer(SoundPad pad) {
         if (pad == null) {
             return;
         }
         pendingTrimPadIds.clear();
+        trimQueueTotal = 0;
+        trimQueueCompleted = 0;
         openTrimmerById(pad.getId());
     }
 
     private void openNextPendingTrimmer() {
         Long nextId = pendingTrimPadIds.pollFirst();
         if (nextId != null) {
-            openTrimmerById(nextId);
+            trimQueueCompleted++;
+            openTrimmerById(nextId, trimQueueCompleted, trimQueueTotal);
+        } else {
+            trimQueueTotal = 0;
+            trimQueueCompleted = 0;
         }
     }
 
     private void openTrimmerById(long padId) {
+        openTrimmerById(padId, 0, 0);
+    }
+
+    private void openTrimmerById(long padId, int queueIndex, int queueTotal) {
         playerManager.stop();
         Intent intent = new Intent(this, TrimAudioActivity.class);
         intent.putExtra(TrimAudioActivity.EXTRA_PAD_ID, padId);
+        if (queueTotal > 1 && queueIndex > 0) {
+            intent.putExtra(TrimAudioActivity.EXTRA_QUEUE_INDEX, queueIndex);
+            intent.putExtra(TrimAudioActivity.EXTRA_QUEUE_TOTAL, queueTotal);
+        }
         trimAudioLauncher.launch(intent);
     }
 
